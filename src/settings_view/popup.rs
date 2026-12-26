@@ -70,7 +70,7 @@ pub(super) fn choice_popup(
         .w_full()
         .h_full()
         .anchored_backdrop(anchor.clone())
-        .on_press_tx(|s: &mut Settings, _tx: &mut Tx| s.close_choice());
+        .on_press(|s: &mut Settings, _tx: &mut Tx| s.close_choice());
 
     let mut list = col().w_full().gap(metrics.px(1.0));
     for (index, item) in items.iter().enumerate() {
@@ -85,7 +85,7 @@ pub(super) fn choice_popup(
             .label(item.label.clone())
             .checked(chosen)
             .motion(motion::SNAP)
-            .on_press_tx(move |s: &mut Settings, _tx: &mut Tx| {
+            .on_press(move |s: &mut Settings, _tx: &mut Tx| {
                 s.close_choice();
                 s.dispatch(action.clone());
             })
@@ -123,7 +123,7 @@ pub(super) fn choice_popup(
         .motion(motion::SNAP)
         .anchored_fit(anchor, Side::Bottom, Align::End, metrics.px(4.0))
         .on_escape(|s: &mut Settings, _tx: &mut Tx| s.close_choice())
-        .key_layer(move |s: &mut Settings, event: &KeyEvent, _tx: &mut Tx| {
+        .key_layer(move |s: &mut Settings, event: &KeyEvent, tx: &mut Tx| {
             match &event.key {
                 Key::Down => {
                     s.move_choice(1, len);
@@ -147,12 +147,16 @@ pub(super) fn choice_popup(
                     s.close_choice();
                     true
                 }
-                // Tab (y Shift+Tab) cierra la elección y sigue tabulando: el
-                // popup no puede quedar abierto sobre otra fila enfocada
-                // mientras Enter sigue actuando sobre él (FULL-21 H1).
+                // Tab (y Shift+Tab) cierra la elección, fuerza el commit para
+                // desmontar el popup y reenvía la tecla para que avance el foco
+                // (FULL-21 H1).
                 Key::Tab => {
+                    if s.open_choice().is_none() {
+                        return false;
+                    }
                     s.close_choice();
-                    false
+                    tx.send_key(event.clone());
+                    true
                 }
                 // ←/→ no cambian el valor en silencio.
                 _ => false,
@@ -163,11 +167,11 @@ pub(super) fn choice_popup(
     Some((scrim, surface))
 }
 
-/// Ejecuta un [`RowAction`] sobre [`Settings`], por el mismo camino que la vista.
-///
-/// Es el único punto de despacho: no persiste nada, solo llama a
-/// `Settings::dispatch`, `Settings::select`, `Settings::begin_capture` o
-/// `Settings::cancel_capture`.
+// Ejecuta un [`RowAction`] sobre [`Settings`], por el mismo camino que la vista.
+//
+// Es el único punto de despacho: no persiste nada, solo llama a
+// `Settings::dispatch`, `Settings::select`, `Settings::begin_capture` o
+// `Settings::cancel_capture`.
 
 #[cfg(test)]
 mod tests {
