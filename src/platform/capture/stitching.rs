@@ -20,8 +20,9 @@
 //! del frame. Se comparan primero hashes CRC-32 por fila (barato)
 //! y solo cuando la secuencia de hashes coincide se comparan los bytes
 //! exactos: una colisión de hash nunca decide sola. Las filas ya presentes no
-//! se anexan. En Linux, el modo en vivo también puede recuperar un solape
-//! con repintados locales si tres zonas confirman el desplazamiento.
+//! se anexan. En Linux y en las lecturas HDR de Windows, el modo en vivo
+//! también puede recuperar un solape con repintados locales si tres zonas
+//! confirman el desplazamiento.
 //!
 //! ## Filas sticky (cabecera y pie)
 //!
@@ -238,6 +239,8 @@ pub(crate) enum PushOutcome {
 pub(crate) struct FrameStitcher {
     config: StitchConfig,
     live: bool,
+    /// Admite pequeñas diferencias entre filas si el avance es inequívoco.
+    tolerant: bool,
     /// Ancho fijado por el primer frame; `None` antes de él.
     width: Option<u32>,
     /// `width * 4`, válido solo con `width` fijado.
@@ -258,6 +261,7 @@ impl FrameStitcher {
         Self {
             config,
             live: false,
+            tolerant: false,
             width: None,
             stride: 0,
             rgba: Vec::new(),
@@ -269,11 +273,16 @@ impl FrameStitcher {
         }
     }
 
-    /// El visor real solo integra desplazamientos que pueda verificar.
-    pub(crate) fn live() -> Self {
+    /// El visor real solo integra desplazamientos que pueda verificar. Las
+    /// últimas `footer` filas solo se conservan del último frame.
+    ///
+    /// Solo las lecturas HDR tienen pie. Ahí el navegador dibuja en coma
+    /// flotante y algún píxel casi negro cambia de un frame a otro.
+    pub(crate) fn live(footer: u32) -> Self {
         Self {
             live: true,
-            ..Self::new(StitchConfig::default())
+            tolerant: cfg!(target_os = "linux") || footer > 0,
+            ..Self::new(StitchConfig::with_sticky(0, footer))
         }
     }
 
@@ -373,8 +382,7 @@ impl FrameStitcher {
         let old_pixels = &self.rgba[start..end];
         let new_pixels = &pixels[start..content_end - skip_bottom * stride];
         let overlap = find_overlap(old_pixels, previous, new_pixels, current, stride, compared);
-        #[cfg(target_os = "linux")]
-        let overlap = if self.live && overlap == 0 {
+        let overlap = if self.tolerant && overlap == 0 {
             dynamic_overlap(old_pixels, previous, new_pixels, current, stride, compared)
         } else {
             overlap
@@ -424,8 +432,8 @@ impl FrameStitcher {
         self.rgba
             .extend_from_slice(&pixels[start + overlap_bytes..]);
         if skip_top + skip_bottom > 0 {
-            self.config.sticky_top_rows = skip_top as u32;
-            self.config.sticky_bottom_rows = skip_bottom as u32;
+            self.config.sticky_top_rows += skip_top as u32;
+            self.config.sticky_bottom_rows += skip_bottom as u32;
             self.content_rows = content_rows;
             self.content_hashes
                 .truncate(self.content_hashes.len() - skip_bottom);
@@ -510,7 +518,6 @@ fn find_overlap(
 
 /// Recuperar pequeños repintados solo si filas inequívocas de tres zonas
 /// independientes prueban el mismo avance. Nunca inferirlo de fondos repetidos.
-#[cfg(target_os = "linux")]
 fn dynamic_overlap(
     old: &[u8],
     previous: &[u32],
@@ -678,7 +685,7 @@ mod tests {
             }
             frame
         };
-        let mut stitcher = FrameStitcher::live();
+        let mut stitcher = FrameStitcher::live(0);
         stitcher.push(&viewport(0)).unwrap();
         assert_eq!(stitcher.push(&viewport(100)), Ok(PushOutcome::Unmatched));
         for offset in [5, 10] {
@@ -698,10 +705,52 @@ mod tests {
         assert_eq!(tags, expected);
     }
 
-    #[cfg(target_os = "linux")]
+    /// Ruido real de un navegador en HDR: un píxel casi negro por fotograma.
+    #[test]
+    fn an_hdr_reading_survives_a_stray_pixel_but_an_exact_one_does_not() {
+        let viewport = |first: u8, noise: usize| {
+            let mut frame = frame(&tags(first..first + 90));
+            frame.rgba[noise * STRIDE + 1] ^= 5;
+            frame
+        };
+        let run = |footer| {
+            let mut stitcher = FrameStitcher::live(footer);
+            stitcher.push(&viewport(0, 50)).unwrap();
+            for (first, noise) in [(9, 20), (30, 44), (45, 7)] {
+                stitcher.push(&viewport(first, noise)).unwrap();
+            }
+            stitcher.height()
+        };
+        assert_eq!(run(2), 135);
+        assert_eq!(run(0), if cfg!(target_os = "linux") { 135 } else { 90 });
+    }
+
+    #[test]
+    fn live_footer_rows_are_kept_only_from_the_last_frame() {
+        // Las dos últimas filas de cada frame llegan alteradas.
+        let viewport = |first: u8| {
+            let mut rows = tags(first..first + 18);
+            rows.extend([200, 201]);
+            frame(&rows)
+        };
+        let mut stitcher = FrameStitcher::live(2);
+        stitcher.push(&viewport(0)).unwrap();
+        assert_eq!(stitcher.push(&viewport(0)), Ok(PushOutcome::Duplicate));
+        for first in [1, 6, 13] {
+            assert!(matches!(
+                stitcher.push(&viewport(first)),
+                Ok(PushOutcome::Appended { .. })
+            ));
+        }
+        let mut expected = tags(0..31);
+        expected.extend([200, 201]);
+        assert_rows(&stitcher.finish(), &expected);
+    }
+
     #[test]
     fn live_recovers_local_repaint_but_rejects_ambiguous_motion() {
-        let mut stitch = FrameStitcher::live();
+        let mut stitch = FrameStitcher::live(0);
+        stitch.tolerant = true;
         stitch.push(&frame(&tags(0..90))).unwrap();
         let mut moved = tags(20..110);
         moved[30..35].fill(200);
@@ -716,7 +765,8 @@ mod tests {
         stitch.push(&frame(&tags(40..130))).unwrap();
         assert_rows(&stitch.finish(), &tags(0..130));
 
-        let mut repeated = FrameStitcher::live();
+        let mut repeated = FrameStitcher::live(0);
+        repeated.tolerant = true;
         let pattern: Vec<_> = (0..90).map(|i| i % 3).collect();
         repeated.push(&frame(&pattern)).unwrap();
         let mut shifted = pattern;
