@@ -58,8 +58,19 @@ pub fn select_pixels<S: 'static>(
         return el().key("preview");
     }
     let scale = (bounds.0 / fw).min(bounds.1 / fh).max(0.);
-    el().key("preview")
-        .size(fw * scale, fh * scale)
+    let screen_w = fw * scale;
+    let screen_h = fh * scale;
+    // Selection bounds in displayed points, clamped to the image. Before the
+    // first drag the crop is empty and the whole screen stays dimmed.
+    let sel_left = (crop.left as f32 * scale).clamp(0., screen_w);
+    let sel_top = (crop.top as f32 * scale).clamp(0., screen_h);
+    let sel_right = ((crop.left + crop.width) as f32 * scale).clamp(sel_left, screen_w);
+    let sel_bottom = ((crop.top + crop.height) as f32 * scale).clamp(sel_top, screen_h);
+    let has_selection = sel_right > sel_left && sel_bottom > sel_top;
+    let dim = rune::Color::BLACK.alpha(0.55);
+    let mut preview = el()
+        .key("preview")
+        .size(screen_w, screen_h)
         .pixels(pixels)
         .on_drag(move |s: &mut S, d, tx| {
             let frame = crop.frame;
@@ -76,27 +87,74 @@ pub fn select_pixels<S: 'static>(
                 )
             };
             update(s, next, d.phase == rune::Phase::Up && !d.cancelled(), tx);
-        })
-        .child(
-            el().absolute(crop.left as f32 * scale, crop.top as f32 * scale)
-                .size(crop.width as f32 * scale, crop.height as f32 * scale)
-                .border(2., accent)
-                .child(
-                    el().absolute(2., 2.)
-                        .size(
-                            (crop.width as f32 * scale - 4.).max(0.),
-                            (crop.height as f32 * scale - 4.).max(0.),
-                        )
-                        .border(
-                            1.,
-                            if accent.luminance() > 0.179 {
-                                rune::Color::BLACK
-                            } else {
-                                rune::Color::WHITE
-                            },
-                        ),
-                ),
-        )
+        });
+    if has_selection {
+        // Four opaque-dim rectangles leave the selected crop clear while the
+        // frozen screenshot underneath shows the original colors.
+        if sel_top > 0. {
+            preview = preview.child(
+                el().key("dim-top")
+                    .absolute(0., 0.)
+                    .size(screen_w, sel_top)
+                    .fill(dim),
+            );
+        }
+        if sel_bottom < screen_h {
+            preview = preview.child(
+                el().key("dim-bottom")
+                    .absolute(0., sel_bottom)
+                    .size(screen_w, screen_h - sel_bottom)
+                    .fill(dim),
+            );
+        }
+        if sel_left > 0. {
+            preview = preview.child(
+                el().key("dim-left")
+                    .absolute(0., sel_top)
+                    .size(sel_left, sel_bottom - sel_top)
+                    .fill(dim),
+            );
+        }
+        if sel_right < screen_w {
+            preview = preview.child(
+                el().key("dim-right")
+                    .absolute(sel_right, sel_top)
+                    .size(screen_w - sel_right, sel_bottom - sel_top)
+                    .fill(dim),
+            );
+        }
+    } else {
+        preview = preview.child(
+            el().key("dim-all")
+                .absolute(0., 0.)
+                .size(screen_w, screen_h)
+                .fill(dim),
+        );
+    }
+    preview.child(
+        el().key("selection-border")
+            .absolute(sel_left, sel_top)
+            .size(
+                (sel_right - sel_left).max(0.),
+                (sel_bottom - sel_top).max(0.),
+            )
+            .border(2., accent)
+            .child(
+                el().absolute(2., 2.)
+                    .size(
+                        ((sel_right - sel_left) - 4.).max(0.),
+                        ((sel_bottom - sel_top) - 4.).max(0.),
+                    )
+                    .border(
+                        1.,
+                        if accent.luminance() > 0.179 {
+                            rune::Color::BLACK
+                        } else {
+                            rune::Color::WHITE
+                        },
+                    ),
+            ),
+    )
 }
 
 #[cfg(test)]
