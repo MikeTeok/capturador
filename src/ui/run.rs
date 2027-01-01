@@ -6,6 +6,15 @@ use super::*;
 use std::io::{BufWriter, Write};
 use std::sync::OnceLock;
 
+/// CLI flag selecting a capture mode for a launch or forwarded secondary launch.
+fn capture_mode_flag(arg: &std::ffi::OsStr) -> Option<CaptureMode> {
+    match arg.to_str() {
+        Some("--capture") => Some(CaptureMode::Region),
+        Some("--capture-window") => Some(CaptureMode::Window),
+        _ => None,
+    }
+}
+
 pub fn run() {
     if std::env::var_os("CAPTURADOR_DIAG_HOTKEY").is_some() {
         run_hotkey_diagnostic();
@@ -38,7 +47,7 @@ pub fn run() {
     {
         eprintln!("capturador: could not apply the application icon: {error}");
     }
-    let start_capture = std::env::args_os().any(|arg| arg == "--capture");
+    let start_capture = std::env::args_os().find_map(|arg| capture_mode_flag(&arg));
     rune::run_windows_with(RunOptions::default(), move |_| {
         let startup_started = Instant::now();
         startup_mark("capturador.factory");
@@ -62,19 +71,15 @@ pub fn run() {
             .on_window_geometry(panel_geometry)
             .on_open_args(|s, launch, _tx| {
                 // Secondary launch: desktop entry reopens the panel; the
-                // Hyprland F12 helper asks for a capture. A bare
-                // `--background` launch must not pop the panel up.
-                let mut wants_capture = false;
-                let mut wants_background = false;
-                for arg in launch.args() {
-                    match arg.to_str() {
-                        Some("--capture") => wants_capture = true,
-                        Some("--background") => wants_background = true,
-                        _ => {}
-                    }
-                }
-                if wants_capture {
-                    s.capture_mode(CaptureMode::Region);
+                // Hyprland F-keys helper asks for a region or window capture.
+                // A bare `--background` launch must not pop the panel up.
+                let wants_capture = launch.args().iter().find_map(|arg| capture_mode_flag(arg));
+                let wants_background = launch
+                    .args()
+                    .iter()
+                    .any(|arg| arg.to_str() == Some("--background"));
+                if let Some(mode) = wants_capture {
+                    s.capture_mode(mode);
                 } else if !wants_background {
                     s.show_panel();
                 }
@@ -481,7 +486,7 @@ fn finish_startup(
     tray_panel: AppHandle<State>,
     tray_settings: AppHandle<settings::Settings>,
     migrate_startup: bool,
-    start_capture: bool,
+    start_capture: Option<CaptureMode>,
 ) {
     if s.startup_done {
         return;
@@ -505,8 +510,8 @@ fn finish_startup(
     s.reconcile_printscreen_startup();
     s.retry_shortcuts();
     s.sync_settings_status();
-    if start_capture {
-        s.capture_mode(CaptureMode::Region);
+    if let Some(mode) = start_capture {
+        s.capture_mode(mode);
     }
     if let Some(path) = s.prefs_path.clone() {
         preferences::spawn_orphan_cleanup(path);
