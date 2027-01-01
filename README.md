@@ -53,7 +53,7 @@
 
 ## What additional changes in this fork
 
-- **System theme follows Warm Moon**: **System** (the default, stable code `system`) reads the live palette and shared opacity from `~/.local/state/warm-moon/state.json` (`$XDG_STATE_HOME/warm-moon/state.json`), like Cajonera. Palette and opacity changes made in Warm Moon Settings reach the panel, Settings, gallery, session HUD, toast and pinned captures live without restarting. The opacity is applied as window transparency (60 means alpha 0.60); Light and Dark remain explicit opaque alternatives. Legacy saved `warm_moon` loads as `system`. Remaining hardcoded Spanish UI strings and shortcut key names are localized to English too.
+- **System theme follows Warm Moon**: **System** (the default, stable code `system`) reads the live palette and shared opacity from `~/.local/state/warm-moon/state.json` (`$XDG_STATE_HOME/warm-moon/state.json`), like Cajonera. Palette and opacity changes made in Warm Moon Settings reach the panel, Settings, gallery, session HUD, toast and pinned captures live without restarting. The opacity is applied as window transparency (60 means alpha 0.60); Light and Dark remain explicit opaque alternatives. Legacy saved `warm_moon` loads as `system`. Remaining hardcoded Spanish UI strings and shortcut key names are localized to English too. On Hyprland (Wayland), region capture now uses grim plus Capturador's own full-screen Rune overlay instead of the xdg-desktop-portal "Select what to share" picker; Window, Monitor, Primary and Desktop use hyprctl + grim, with the portal kept as fallback on other Wayland desktops. Scroll capture is disabled for now.
 
 ## My PC, My Software
 

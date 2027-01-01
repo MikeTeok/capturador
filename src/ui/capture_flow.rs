@@ -289,6 +289,8 @@ impl State {
                     #[cfg(target_os = "linux")]
                     let result = if mode == CaptureMode::Region {
                         super::scroll::region(&handle, theme)
+                    } else if crate::platform::capture::hyprland_available() {
+                        crate::platform::capture::capture_hyprland(mode)
                     } else {
                         capture(mode)
                     };

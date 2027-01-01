@@ -33,6 +33,8 @@ use super::geometry::{PointI, RectI, clamp_rect, rect_contains_i64, union_rects}
 use super::{CaptureMode, Region};
 
 #[cfg(target_os = "linux")]
+mod hyprland;
+#[cfg(target_os = "linux")]
 mod wayland;
 
 #[cfg(target_os = "linux")]
@@ -52,6 +54,24 @@ pub fn capture(mode: CaptureMode) -> Result<Option<Region>, String> {
 #[cfg(target_os = "linux")]
 pub fn select_region() -> Result<Option<Region>, String> {
     capture(CaptureMode::Region)
+}
+
+/// `true` si estamos en Wayland con Hyprland: captura nativa sin portal.
+#[cfg(target_os = "linux")]
+pub fn hyprland_available() -> bool {
+    hyprland::available()
+}
+
+/// Captura directa de ventana/monitor/escritorio con `grim` + `hyprctl`.
+#[cfg(target_os = "linux")]
+pub fn capture_hyprland(mode: CaptureMode) -> Result<Option<Region>, String> {
+    hyprland::capture(mode)
+}
+
+/// Instantánea del monitor bajo el puntero para el overlay de región propio.
+#[cfg(target_os = "linux")]
+pub fn hyprland_region_frame() -> Result<(u32, u32, Vec<u8>), String> {
+    hyprland::capture_frame_for_region()
 }
 
 /// El panel reutiliza su bucle Rune. Este punto de entrada es para la CLI.

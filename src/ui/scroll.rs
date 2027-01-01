@@ -973,19 +973,120 @@ fn overlay_session(
     result
 }
 
+/// Selección de región para la captura principal.
+///
+/// En Hyprland usa `grim` + un overlay propio de Rune, sin pasar por el
+/// diálogo del portal ScreenCast. El resto de sesiones conserva el selector
+/// estático de X11 o el portal Screenshot. La captura con scroll queda
+/// desactivada por ahora.
 pub(crate) fn region(handle: &AppHandle<State>, theme: Theme) -> Result<Option<Region>, String> {
-    // X11 nativo: overlay real con auto-scroll por el borde inferior (sin portal).
-    // En Wayland se negocia una sesión conjunta de pantalla y teclado.
-    #[cfg(target_os = "linux")]
-    if let Some(result) = crate::platform::capture::try_x11_scroll() {
-        return result;
+    if crate::platform::capture::hyprland_available() {
+        return hyprland_region(handle, theme);
     }
-    match capture(handle, theme) {
-        Err(err) if err.is::<desktop_capture::Unavailable>() || err.is::<OverlayUnavailable>() => {
-            crate::platform::capture::select_region()
-        }
-        result => result.map_err(|e| format!("{e:#}")),
+    crate::platform::capture::select_region()
+}
+
+/// Recorta el rectángulo seleccionado de la instantánea congelada.
+fn crop_region(pixels: &Pixels, crop: Crop) -> Option<Region> {
+    let Crop {
+        left,
+        top,
+        width,
+        height,
+        frame,
+    } = crop;
+    if width <= 0 || height <= 0 {
+        return None;
     }
+    if left < 0 || top < 0 || left + width > frame.0 || top + height > frame.1 {
+        return None;
+    }
+    let rgba = pixels
+        .with_rgba(|w, h, bytes| -> Option<Vec<u8>> {
+            if frame.0 != w as i32
+                || frame.1 != h as i32
+                || bytes.len() != (w as usize) * (h as usize) * 4
+            {
+                return None;
+            }
+            let stride = (w as usize) * 4;
+            let row = (width as usize) * 4;
+            let mut out = Vec::with_capacity(row * height as usize);
+            for y in top..top + height {
+                let start = (y as usize) * stride + (left as usize) * 4;
+                out.extend_from_slice(&bytes[start..start + row]);
+            }
+            Some(out)
+        })
+        .flatten()?;
+    Some(Region {
+        width: width as u32,
+        height: height as u32,
+        rgba,
+        hdr: None,
+    })
+}
+
+/// Overlay de selección para Hyprland sobre una instantánea de `grim`.
+pub(crate) fn hyprland_region(
+    handle: &AppHandle<State>,
+    theme: Theme,
+) -> Result<Option<Region>, String> {
+    let (width, height, rgba) = crate::platform::capture::hyprland_region_frame()?;
+    if width == 0 || height == 0 {
+        return Err("La instantánea de Hyprland está vacía.".into());
+    }
+    let first = Pixels::from_rgba(width, height, rgba);
+    let preview = first.clone();
+    let (send, rx) = mpsc::channel();
+    let display = DisplayTarget::UnderPointer;
+    let keyboard_display = display.clone();
+    let keyboard_send = send.clone();
+    let overlay: OverlayHandle<OverlayState> = handle.overlay(move || {
+        let state = OverlayState {
+            windows: Vec::new(),
+            preview: Some(preview),
+            crop: Crop {
+                frame: (width as i32, height as i32),
+                ..Default::default()
+            },
+            extension: Extension::default(),
+            send,
+            theme,
+        };
+        (selector_spec(display), state)
+    });
+    let keyboard = handle.overlay(move || (keyboard_spec(keyboard_display), keyboard_send));
+    overlay.show();
+    keyboard.show();
+    keyboard.request_keys();
+    let run = || -> Result<Option<Region>> {
+        let end = Instant::now() + Duration::from_secs(120);
+        let crop = loop {
+            let until = end.saturating_duration_since(Instant::now());
+            match rx.recv_timeout(until) {
+                Ok(Command::Start(crop)) => break crop,
+                Ok(Command::Unavailable) => return Err(OverlayUnavailable.into()),
+                Ok(Command::Cancel) => return Ok(None),
+                // La rueda/borde se ignoran mientras el scroll está desactivado.
+                Ok(Command::Arm(_))
+                | Ok(Command::Resize(_))
+                | Ok(Command::Edge(_))
+                | Ok(Command::Advance(_))
+                | Ok(Command::Live(_))
+                | Ok(Command::Finish) => continue,
+                Err(mpsc::RecvTimeoutError::Timeout) => bail!("Selection timeout"),
+                _ => return Ok(None),
+            }
+        };
+        crop_region(&first, crop)
+            .ok_or_else(|| anyhow::anyhow!("No se pudo recortar la selección"))
+            .map(Some)
+    };
+    let result = run();
+    close_overlay(&keyboard);
+    close_overlay(&overlay);
+    result.map_err(|error| format!("{error:#}"))
 }
 
 fn capture(handle: &AppHandle<State>, theme: Theme) -> Result<Option<Region>> {
