@@ -115,18 +115,6 @@ impl HotkeyField {
             Self::CaptureFallback => hotkeys.capture_fallback = value,
         }
     }
-
-    /// Etiqueta del atajo a partir del nombre estable en disco.
-    pub(super) fn label_for(id: &str) -> &'static str {
-        if id == Self::CaptureFallback.id() {
-            return Self::CaptureFallback.label();
-        }
-        Self::ALL
-            .into_iter()
-            .find(|field| field.id() == id)
-            .map(Self::label)
-            .unwrap_or("otro atajo")
-    }
 }
 
 /// Estado del anfitrión que la ventana de Ajustes muestra en solo lectura.

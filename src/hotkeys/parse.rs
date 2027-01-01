@@ -203,7 +203,7 @@ pub fn parse(chord: &str) -> Result<ParsedShortcut, ShortcutSpecError> {
         super_key,
         key,
     };
-    if !parsed.has_required_modifier() {
+    if !parsed.has_required_modifier() && !parsed.allows_standalone_global() {
         return Err(ShortcutSpecError::MissingModifier);
     }
     Ok(parsed)
@@ -286,12 +286,15 @@ mod tests {
 
     // 4
     #[test]
-    fn key_only_is_rejected() {
+    fn plain_letters_need_a_modifier_but_function_keys_and_printscreen_work() {
         assert_eq!(parse("s"), Err(ShortcutSpecError::MissingModifier));
-        assert_eq!(parse("f11"), Err(ShortcutSpecError::MissingModifier));
+        assert_eq!(parse("f11").unwrap().canonical(), "f11");
+        assert_eq!(parse("f12").unwrap().canonical(), "f12");
+        assert_eq!(parse("F24").unwrap().canonical(), "f24");
+        assert_eq!(parse("printscreen").unwrap().canonical(), "printscreen");
         assert_eq!(
-            parse("printscreen"),
-            Err(ShortcutSpecError::MissingModifier)
+            parse("f25"),
+            Err(ShortcutSpecError::UnknownKey("f25".into()))
         );
     }
 
@@ -419,9 +422,6 @@ mod tests {
             canonical_chord("Ctrl+print"),
             canonical_chord("Ctrl+Impr Pant")
         );
-        assert_eq!(
-            canonical_chord("prtsc"),
-            Err(ShortcutSpecError::MissingModifier)
-        );
+        assert_eq!(canonical_chord("prtsc").unwrap(), "printscreen");
     }
 }

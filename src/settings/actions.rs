@@ -8,6 +8,25 @@ use super::model::{chord_is_printscreen, conflict_notice, same_chord, validate_r
 use super::state::{HotkeyField, Notice, NoticeKind, PrintScreenConfirm, Settings};
 use crate::preferences::{HistoryRetention, Language, Preferences, Theme};
 
+fn english(language: Language) -> bool {
+    matches!(language, Language::En)
+}
+
+fn field_label(field: HotkeyField, language: Language) -> &'static str {
+    let lang = match language {
+        Language::Es => crate::settings_texts::Lang::Es,
+        Language::En => crate::settings_texts::Lang::En,
+    };
+    let key = match field {
+        HotkeyField::Capture => "settings.capture.shortcut",
+        HotkeyField::SessionToggle => "settings.hotkeys.session_toggle",
+        HotkeyField::SessionFinish => "settings.hotkeys.session_finish",
+        HotkeyField::SaveBatch => "settings.hotkeys.save_batch",
+        HotkeyField::CaptureFallback => "settings.capture.fallback_custom",
+    };
+    crate::settings_texts::label(key, lang)
+}
+
 /// Cambio pedido desde el panel. El anfitrión decide qué persiste y qué registra.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SettingsAction {
@@ -110,17 +129,24 @@ impl Settings {
         self.capture = Some(field);
         self.reset_armed = false;
         self.altgr_armed = None;
-        self.notice = Some(Notice::info(format!(
-            "Pulsa la combinación para «{}». Esc cancela.",
-            field.label()
-        )));
+        let language = self.prefs.language;
+        let label = field_label(field, language);
+        self.notice = Some(Notice::info(if english(language) {
+            format!("Press the shortcut for “{label}”. Esc cancels.")
+        } else {
+            format!("Pulsa la combinación para «{label}». Esc cancela.")
+        }));
     }
 
     /// Deja de esperar la combinación.
     pub fn cancel_capture(&mut self) {
         self.altgr_armed = None;
         if self.capture.take().is_some() {
-            self.notice = Some(Notice::info("Cambio de atajo cancelado."));
+            self.notice = Some(Notice::info(if english(self.prefs.language) {
+                "Shortcut change cancelled."
+            } else {
+                "Cambio de atajo cancelado."
+            }));
         }
     }
 
@@ -157,15 +183,28 @@ impl Settings {
             if self.printscreen_confirm != Some(which) {
                 self.printscreen_confirm = Some(which);
                 self.pending = None;
+                let en = english(self.prefs.language);
                 self.notice = Some(Notice::info(match which {
                     PrintScreenConfirm::Disable => {
-                        "Pulsa otra vez para confirmar que Capturador use Impr Pant."
+                        if en {
+                            "Press again to confirm using Capturador for Print Screen."
+                        } else {
+                            "Pulsa otra vez para confirmar que Capturador use Impr Pant."
+                        }
                     }
                     PrintScreenConfirm::Restore => {
-                        "Pulsa otra vez para confirmar la restauración de Impr Pant."
+                        if en {
+                            "Press again to confirm restoring Print Screen."
+                        } else {
+                            "Pulsa otra vez para confirmar la restauración de Impr Pant."
+                        }
                     }
                     PrintScreenConfirm::Discard => {
-                        "Pulsa otra vez para descartar el respaldo de Impr Pant."
+                        if en {
+                            "Press again to confirm discarding the Print Screen backup."
+                        } else {
+                            "Pulsa otra vez para descartar el respaldo de Impr Pant."
+                        }
                     }
                 }));
                 return;
@@ -175,12 +214,14 @@ impl Settings {
         if let SettingsAction::SetHotkey { field, value } = &action {
             let trimmed = value.trim();
             if trimmed.is_empty() {
-                self.notice = Some(Notice::warning(
-                    "El atajo no puede quedar vacío; se conserva el anterior.",
-                ));
+                self.notice = Some(Notice::warning(if english(self.prefs.language) {
+                    "The shortcut cannot be empty; the previous one is kept."
+                } else {
+                    "El atajo no puede quedar vacío; se conserva el anterior."
+                }));
                 return;
             }
-            if let Err(error) = validate_recorded_hotkey(trimmed) {
+            if let Err(error) = validate_recorded_hotkey(trimmed, self.prefs.language) {
                 self.notice = Some(Notice::warning(error));
                 return;
             }
@@ -190,9 +231,11 @@ impl Settings {
                 && self.prefs.hotkeys.capture_uses_printscreen()
                 && same_chord(trimmed, &self.prefs.hotkeys.capture)
             {
-                self.notice = Some(Notice::warning(
-                    "La alternativa no puede ser el mismo atajo que «Capturar».",
-                ));
+                self.notice = Some(Notice::warning(if english(self.prefs.language) {
+                    "The fallback cannot be the same shortcut as “Capture”."
+                } else {
+                    "La alternativa no puede ser el mismo atajo que «Capturar»."
+                }));
                 return;
             }
             // AltGr es Ctrl+Alt: si la combinación escribe un carácter en la
@@ -215,14 +258,19 @@ impl Settings {
                         Language::En => crate::settings_texts::Lang::En,
                     };
                     let warning = crate::settings_texts::detail("settings.printscreen.altgr", lang)
-                        .unwrap_or(
-                            "«{chord}» escribe «{char}» (AltGr = Ctrl+Alt); confirma otra vez.",
-                        )
+                        .unwrap_or(if english(self.prefs.language) {
+                            "“{chord}” types “{char}” (AltGr = Ctrl+Alt); confirm again."
+                        } else {
+                            "«{chord}» escribe «{char}» (AltGr = Ctrl+Alt); confirma otra vez."
+                        })
                         .replace("{chord}", trimmed)
                         .replace("{char}", &character.to_string());
-                    self.notice = Some(Notice::warning(format!(
-                        "{warning} Pulsa otra vez para usarla igualmente."
-                    )));
+                    let confirm = if english(self.prefs.language) {
+                        "Press again to use it anyway."
+                    } else {
+                        "Pulsa otra vez para usarla igualmente."
+                    };
+                    self.notice = Some(Notice::warning(format!("{warning} {confirm}")));
                     return;
                 }
             }
@@ -233,9 +281,11 @@ impl Settings {
                 if self.printscreen_confirm != Some(PrintScreenConfirm::Disable) {
                     self.printscreen_confirm = Some(PrintScreenConfirm::Disable);
                     self.pending = None;
-                    self.notice = Some(Notice::info(
-                        "Pulsa otra vez para confirmar que Capturador use Impr Pant.",
-                    ));
+                    self.notice = Some(Notice::info(if english(self.prefs.language) {
+                        "Press again to confirm using Capturador for Print Screen."
+                    } else {
+                        "Pulsa otra vez para confirmar que Capturador use Impr Pant."
+                    }));
                     return;
                 }
                 self.printscreen_confirm = None;
@@ -266,9 +316,11 @@ impl Settings {
 
         if matches!(&action, SettingsAction::ResetDefaults) && !self.reset_armed {
             self.reset_armed = true;
-            self.notice = Some(Notice::info(
-                "Restablecer valores: confirma con otra pulsación o Enter.",
-            ));
+            self.notice = Some(Notice::info(if english(self.prefs.language) {
+                "Reset settings: confirm with another press or Enter."
+            } else {
+                "Restablecer valores: confirma con otra pulsación o Enter."
+            }));
             return;
         }
 
@@ -306,9 +358,11 @@ impl Settings {
         }
 
         self.notice = match &action {
-            SettingsAction::ResetDefaults => Some(Notice::info(
-                "Valores predeterminados restablecidos: tema del sistema, español y atajos originales.",
-            )),
+            SettingsAction::ResetDefaults => Some(Notice::info(if english(self.prefs.language) {
+                "Defaults restored: system theme, Spanish and original shortcuts."
+            } else {
+                "Valores predeterminados restablecidos: tema del sistema, español y atajos originales."
+            })),
             SettingsAction::Close => self.notice.take(),
             _ => conflict_notice(&self.prefs),
         };

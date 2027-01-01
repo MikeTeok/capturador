@@ -540,6 +540,55 @@ fn handle_runtime_settings_action(
 /// informa como ocupado antes de aceptar el atajo. No se usa para Impr Pant sin
 /// modificadores (va a su hilo) ni para combinaciones ya vivas (una permutación
 /// la decide el plan atómico).
+/// Traduce al inglés los errores de validación/registro de atajos que produce
+/// el núcleo en español. Conserva el texto original para el idioma español.
+fn localize_shortcut_error(error: &str, english: bool) -> String {
+    if !english {
+        return error.to_string();
+    }
+    let text = error
+        .replace("El atajo está vacío.", "The shortcut is empty.")
+        .replace(
+            "El atajo tiene un separador «+» sin tecla o modificador.",
+            "The shortcut has a “+” separator with no key or modifier.",
+        )
+        .replace(
+            "El atajo debe incluir Ctrl o Alt además de la tecla.",
+            "Use Ctrl or Alt, or a function key (F1–F24) or Print Screen.",
+        )
+        .replace(
+            "El atajo debe incluir Ctrl o Alt, o ser F1–F24 / Impr Pant.",
+            "Use Ctrl or Alt, or a function key (F1–F24) or Print Screen.",
+        )
+        .replace(
+            "Falta la tecla final del atajo.",
+            "The shortcut is missing its final key.",
+        )
+        .replace(
+            "«Ctrl+S» es el atajo local de la ventana; no se registra globalmente.",
+            "“Ctrl+S” is the window's local shortcut; it is not registered globally.",
+        )
+        .replace(
+            " ya está en uso; elige otra combinación.",
+            " is already in use; choose another combination.",
+        )
+        .replace(" no es un atajo válido: ", " is not a valid shortcut: ")
+        .replace(" no es una tecla reconocida.", " is not a recognized key.")
+        .replace("«", "“")
+        .replace("»", "”");
+    if let Some(rest) = text.strip_prefix("El modificador “")
+        && let Some(modifier) = rest.strip_suffix("” está repetido.")
+    {
+        return format!("The modifier “{modifier}” is repeated.");
+    }
+    if let Some(rest) = text.strip_prefix("Solo se admite una tecla final; se encontraron ")
+        && let Some(found) = rest.strip_suffix('.')
+    {
+        return format!("Only one final key is allowed; found {found}.");
+    }
+    text
+}
+
 fn probe_hotkey_in_panel(handle: &AppHandle<State>, value: &str) -> Result<(), String> {
     probe_hotkey(value, |candidate| {
         let shortcut = parse_hotkey(candidate)?;
@@ -567,7 +616,7 @@ pub(super) fn settings_callback(
         // registrado. Las combinaciones ya vivas se saltan porque una
         // permutación la resuelve el plan atómico.
         if let settings::SettingsAction::SetHotkey { field, value } = &action {
-            let (already_live, matters_now) = match shared.lock() {
+            let (already_live, matters_now, language) = match shared.lock() {
                 Ok(guard) => (
                     hotkey_values(&guard)
                         .iter()
@@ -577,6 +626,7 @@ pub(super) fn settings_callback(
                     // Impr Pant: fuera de ese caso no hace falta que esté libre.
                     *field != settings::HotkeyField::CaptureFallback
                         || guard.hotkeys.capture_uses_printscreen(),
+                    guard.language,
                 ),
                 Err(_) => return,
             };
@@ -584,7 +634,14 @@ pub(super) fn settings_callback(
                 && !already_live
                 && let Err(error) = probe_hotkey_in_panel(&panel_handle, value)
             {
-                let message = format!("No se pudo usar «{value}»: {error}");
+                let english = matches!(language, crate::preferences::Language::En);
+                let shown = crate::hotkeys::display_chord(value, !english);
+                let detail = localize_shortcut_error(&error, english);
+                let message = if english {
+                    format!("Could not use “{shown}”: {detail}")
+                } else {
+                    format!("No se pudo usar «{shown}»: {detail}")
+                };
                 let settings = settings_handle.clone();
                 // Nunca `update` dentro del callback (reentrada): se avisa
                 // desde un hilo, igual que el resto del puente.
@@ -640,6 +697,8 @@ pub(super) fn settings_callback(
             if let Ok(mut guard) = shared.lock() {
                 *guard = before.clone();
             }
+            let english = matches!(before.language, crate::preferences::Language::En);
+            let error = localize_shortcut_error(&error, english);
             let worker_settings = settings_handle.clone();
             let panel = panel_handle.clone();
             let revert = before;
@@ -648,15 +707,19 @@ pub(super) fn settings_callback(
                 .spawn(move || {
                     let for_settings = error.clone();
                     let for_panel = error;
-                    worker_settings.update(move |s, _| {
-                        s.reject(format!("No se pudo aplicar: {for_settings}"))
-                    });
+                    let prefix = if english {
+                        "Could not apply"
+                    } else {
+                        "No se pudo aplicar"
+                    };
+                    worker_settings
+                        .update(move |s, _| s.reject(format!("{prefix}: {for_settings}")));
                     panel.update(move |s, _| {
                         s.preferences = revert;
                         // La reversión puede fallar: la fila del atajo no debe
                         // seguir diciendo «aceptado» si ya no está registrado.
                         s.sync_registrations_from_live(&indices, Some(&for_panel));
-                        s.message = format!("No se pudo aplicar: {for_panel}");
+                        s.message = format!("{prefix}: {for_panel}");
                         s.sync_hud();
                     });
                 });
@@ -728,6 +791,7 @@ fn settings_save_completion(
     was_capture_change: bool,
     fallback_change: bool,
 ) -> SaveCompletion {
+    let english = matches!(revert.language, crate::preferences::Language::En);
     Box::new(move |outcome| match outcome {
         Ok(()) => {
             let for_settings = shared
@@ -784,11 +848,15 @@ fn settings_save_completion(
                     *guard = revert.clone();
                 }
             }
-            let for_settings = error.clone();
-            let for_panel = error;
-            post_settings(&settings_handle, move |s| {
-                s.reject(format!("No se pudo aplicar: {for_settings}"))
-            });
+            let error = localize_shortcut_error(&error, english);
+            let prefix = if english {
+                "Could not apply"
+            } else {
+                "No se pudo aplicar"
+            };
+            let for_settings = format!("{prefix}: {error}");
+            let for_panel = for_settings.clone();
+            post_settings(&settings_handle, move |s| s.reject(for_settings));
             post_panel(&panel_handle, move |s| {
                 if !superseded {
                     s.preferences = revert;
@@ -796,7 +864,7 @@ fn settings_save_completion(
                     // seguir diciendo «aceptado» si ya no está registrado.
                     s.sync_registrations_from_live(&indices, Some(&for_panel));
                 }
-                s.message = format!("No se pudo aplicar: {for_panel}");
+                s.message = for_panel;
                 s.sync_hud();
             });
         }

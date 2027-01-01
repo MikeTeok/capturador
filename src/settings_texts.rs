@@ -388,8 +388,8 @@ pub const TEXTS: &[SettingText] = &[
         label_en: "Press the shortcut keys",
         hint_es: "Esc cancela el cambio.",
         hint_en: "Esc cancels the change.",
-        detail_es: "Modificadores y una tecla; valen letras, F1-F24 e Impr Pant. Los modificadores solos y las teclas multimedia no sirven.",
-        detail_en: "Modifiers plus one key; letters, F1-F24 and Print Screen work. Lone modifiers and media keys do not.",
+        detail_es: "Modificadores y una tecla, o F1-F24 / Impr Pant solas. Los modificadores solos y las teclas multimedia no sirven.",
+        detail_en: "Modifiers plus one key, or F1–F24 / Print Screen alone. Lone modifiers and media keys do not work.",
     },
     SettingText {
         key: "settings.hotkeys.save_batch",

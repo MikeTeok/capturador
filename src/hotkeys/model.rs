@@ -83,6 +83,21 @@ impl ParsedShortcut {
         self.control || self.alt
     }
 
+    /// Teclas que pueden usarse solas como atajo global: las funciones
+    /// `F1`–`F24` y `Print Screen`. El resto de teclas necesita `Ctrl` o `Alt`.
+    pub fn allows_standalone_global(&self) -> bool {
+        if self.control || self.alt || self.shift || self.super_key {
+            return false;
+        }
+        if self.key == "printscreen" {
+            return true;
+        }
+        self.key
+            .strip_prefix('f')
+            .and_then(|rest| rest.parse::<u8>().ok())
+            .is_some_and(|number| (1..=24).contains(&number))
+    }
+
     /// Cadena canónica para `rune::Shortcut::from_str`.
     pub fn canonical(&self) -> String {
         let mut parts = Vec::with_capacity(5);
@@ -134,29 +149,71 @@ pub enum ShortcutSpecError {
     ReservedForLocalEditing,
 }
 
-impl fmt::Display for ShortcutSpecError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl ShortcutSpecError {
+    /// Texto visible en el idioma pedido.
+    pub fn localized(&self, english: bool) -> String {
+        if english {
+            return match self {
+                Self::Empty => "The shortcut is empty.".into(),
+                Self::EmptyPart => {
+                    "The shortcut has a “+” separator with no key or modifier.".into()
+                }
+                Self::DuplicateModifier(modifier) => {
+                    format!(
+                        "The modifier “{}” is repeated.",
+                        modifier_name(*modifier, true)
+                    )
+                }
+                Self::MissingModifier => {
+                    "Use Ctrl or Alt, or a function key (F1–F24) or Print Screen.".into()
+                }
+                Self::MissingKey => "The shortcut is missing its final key.".into(),
+                Self::MultipleKeys { first, second } => {
+                    format!("Only one final key is allowed; found “{first}” and “{second}”.")
+                }
+                Self::UnknownKey(key) => format!("“{key}” is not a recognized key."),
+                Self::ReservedForLocalEditing => {
+                    "“Ctrl+S” is the window's local shortcut; it is not registered globally.".into()
+                }
+            };
+        }
         match self {
-            Self::Empty => f.write_str("El atajo está vacío."),
-            Self::EmptyPart => {
-                f.write_str("El atajo tiene un separador «+» sin tecla o modificador.")
-            }
+            Self::Empty => "El atajo está vacío.".into(),
+            Self::EmptyPart => "El atajo tiene un separador «+» sin tecla o modificador.".into(),
             Self::DuplicateModifier(modifier) => {
-                write!(f, "El modificador «{modifier}» está repetido.")
+                format!(
+                    "El modificador «{}» está repetido.",
+                    modifier_name(*modifier, false)
+                )
             }
             Self::MissingModifier => {
-                f.write_str("El atajo debe incluir Ctrl o Alt además de la tecla.")
+                "El atajo debe incluir Ctrl o Alt, o ser F1–F24 / Impr Pant.".into()
             }
-            Self::MissingKey => f.write_str("Falta la tecla final del atajo."),
-            Self::MultipleKeys { first, second } => write!(
-                f,
-                "Solo se admite una tecla final; se encontraron «{first}» y «{second}»."
-            ),
-            Self::UnknownKey(key) => write!(f, "«{key}» no es una tecla reconocida."),
+            Self::MissingKey => "Falta la tecla final del atajo.".into(),
+            Self::MultipleKeys { first, second } => {
+                format!("Solo se admite una tecla final; se encontraron «{first}» y «{second}».")
+            }
+            Self::UnknownKey(key) => format!("«{key}» no es una tecla reconocida."),
             Self::ReservedForLocalEditing => {
-                f.write_str("«Ctrl+S» es el atajo local de la ventana; no se registra globalmente.")
+                "«Ctrl+S» es el atajo local de la ventana; no se registra globalmente.".into()
             }
         }
+    }
+}
+
+fn modifier_name(modifier: Modifier, english: bool) -> &'static str {
+    match (modifier, english) {
+        (Modifier::Control, _) => "Ctrl",
+        (Modifier::Alt, _) => "Alt",
+        (Modifier::Shift, true) => "Shift",
+        (Modifier::Shift, false) => "Mayús",
+        (Modifier::Super, _) => "Windows",
+    }
+}
+
+impl fmt::Display for ShortcutSpecError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.localized(false))
     }
 }
 

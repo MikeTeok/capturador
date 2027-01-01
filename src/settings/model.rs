@@ -3,7 +3,7 @@
 //! Conflictos internos, validación de atajos y conversión de una pulsación a
 //! su especificación canónica. Sin Rune ni efectos.
 
-use super::state::{HotkeyField, Notice};
+use super::state::Notice;
 use crate::preferences::{HotkeyConflict, Hotkeys, Preferences, find_conflicts};
 use rune::{Chord, ChordKey, ChordMod, Key, KeyEvent};
 
@@ -13,13 +13,39 @@ use rune::{Chord, ChordKey, ChordMod, Key, KeyEvent};
 
 pub(super) fn conflict_notice(prefs: &Preferences) -> Option<Notice> {
     let conflict = all_hotkey_conflicts(&prefs.hotkeys).into_iter().next()?;
-    Some(Notice::warning(format!(
-        "Atajo repetido: «{}» está en «{}» y en «{}». La app no podrá registrar los dos; \
-         cambia uno para evitarlo.",
-        conflict.normalized,
-        HotkeyField::label_for(conflict.first),
-        HotkeyField::label_for(conflict.second)
-    )))
+    let english = matches!(prefs.language, crate::preferences::Language::En);
+    Some(Notice::warning(if english {
+        format!(
+            "Duplicate shortcut: “{}” is used by “{}” and “{}”. The app cannot register both; change one to avoid it.",
+            conflict.normalized,
+            field_label(conflict.first, true),
+            field_label(conflict.second, true)
+        )
+    } else {
+        format!(
+            "Atajo repetido: «{}» está en «{}» y en «{}». La app no podrá registrar los dos; cambia uno para evitarlo.",
+            conflict.normalized,
+            field_label(conflict.first, false),
+            field_label(conflict.second, false)
+        )
+    }))
+}
+
+fn field_label(id: &str, english: bool) -> &'static str {
+    let lang = if english {
+        crate::settings_texts::Lang::En
+    } else {
+        crate::settings_texts::Lang::Es
+    };
+    let key = match id {
+        "capture" => "settings.capture.shortcut",
+        "session_toggle" => "settings.hotkeys.session_toggle",
+        "session_finish" => "settings.hotkeys.session_finish",
+        "save_batch" => "settings.hotkeys.save_batch",
+        "capture_fallback" => "settings.capture.fallback_custom",
+        _ => return crate::settings_texts::label("settings.hotkeys.capture", lang),
+    };
+    crate::settings_texts::label(key, lang)
 }
 
 /// Duplicados internos entre los atajos, incluida la alternativa **solo si
@@ -72,14 +98,12 @@ pub(super) fn chord_is_printscreen(value: &str) -> bool {
 /// Impr Pant sin modificadores es válido (en Windows va al hilo propio y en
 /// Linux lo registra Rune); el resto pasa por `hotkeys::validate_global`, que
 /// reserva `Ctrl+S` para la ventana.
-pub(super) fn validate_recorded_hotkey(value: &str) -> Result<(), String> {
-    // Impr Pant sin modificadores es válido aunque `hotkeys::parse` exija
-    // Ctrl o Alt. El resto se valida con el analizador de Rune, que acepta más
-    // teclas que el registro de hilo.
-    if crate::hotkey_host::Chord::parse(value).is_ok_and(|chord| chord.is_bare_printscreen()) {
-        return Ok(());
-    }
-    crate::hotkeys::validate_global(value).map_err(|error| error.to_string())?;
+pub(super) fn validate_recorded_hotkey(
+    value: &str,
+    language: crate::preferences::Language,
+) -> Result<(), String> {
+    let english = matches!(language, crate::preferences::Language::En);
+    crate::hotkeys::validate_global(value).map_err(|error| error.localized(english))?;
     Ok(())
 }
 
