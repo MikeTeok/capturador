@@ -38,7 +38,8 @@ pub fn run() {
     {
         eprintln!("capturador: could not apply the application icon: {error}");
     }
-    rune::run_windows_with(RunOptions::default(), |_| {
+    let start_capture = std::env::args_os().any(|arg| arg == "--capture");
+    rune::run_windows_with(RunOptions::default(), move |_| {
         let startup_started = Instant::now();
         startup_mark("capturador.factory");
         // Screenshot-only hook (see docs/capturas): inert without CAPTURADOR_DEMO.
@@ -58,7 +59,26 @@ pub fn run() {
             .keep_running()
             .window_options(panel_window_options(start_hidden).windows(|_| panel_windows_options()))
             .on_focus(auto_hide_on_blur)
-            .on_window_geometry(panel_geometry);
+            .on_window_geometry(panel_geometry)
+            .on_open_args(|s, launch, _tx| {
+                // Secondary launch: desktop entry reopens the panel; the
+                // Hyprland F12 helper asks for a capture. A bare
+                // `--background` launch must not pop the panel up.
+                let mut wants_capture = false;
+                let mut wants_background = false;
+                for arg in launch.args() {
+                    match arg.to_str() {
+                        Some("--capture") => wants_capture = true,
+                        Some("--background") => wants_background = true,
+                        _ => {}
+                    }
+                }
+                if wants_capture {
+                    s.capture_mode(CaptureMode::Region);
+                } else if !wants_background {
+                    s.show_panel();
+                }
+            });
         let main = panel.handle();
         let init_main = main.clone();
         let connect_hud = main.clone();
@@ -246,7 +266,7 @@ pub fn run() {
                 let tray_panel = tray_panel.clone();
                 let tray_settings = tray_settings.clone();
                 ready_main.update(move |s, _| {
-                    finish_startup(s, tray_panel, tray_settings, migrate_startup);
+                    finish_startup(s, tray_panel, tray_settings, migrate_startup, start_capture);
                 });
             });
         let panel = panel.init(move || {
@@ -283,7 +303,13 @@ pub fn run() {
         // `startup_done` para que `on_ready` no lo repita cuando ocurra.
         if start_hidden {
             main.update(move |s, _| {
-                finish_startup(s, startup_panel, startup_settings, migrate_startup);
+                finish_startup(
+                    s,
+                    startup_panel,
+                    startup_settings,
+                    migrate_startup,
+                    start_capture,
+                );
             });
         }
         let indicator = indicator
@@ -455,6 +481,7 @@ fn finish_startup(
     tray_panel: AppHandle<State>,
     tray_settings: AppHandle<settings::Settings>,
     migrate_startup: bool,
+    start_capture: bool,
 ) {
     if s.startup_done {
         return;
@@ -478,6 +505,9 @@ fn finish_startup(
     s.reconcile_printscreen_startup();
     s.retry_shortcuts();
     s.sync_settings_status();
+    if start_capture {
+        s.capture_mode(CaptureMode::Region);
+    }
     if let Some(path) = s.prefs_path.clone() {
         preferences::spawn_orphan_cleanup(path);
     }

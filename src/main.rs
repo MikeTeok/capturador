@@ -187,13 +187,16 @@ fn main() {
         rune::run(ui::spec());
         return;
     }
-    let _instance = match platform::initialize() {
+    let instance = match platform::initialize() {
         Ok(instance) => instance,
         Err(e) => {
             platform::report(&e);
             return;
         }
     };
+    if instance.is_forwarded() {
+        return;
+    }
     ui::run();
 }
 

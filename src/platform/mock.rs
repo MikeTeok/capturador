@@ -20,6 +20,12 @@ use super::{
 #[derive(Debug)]
 pub struct Instance;
 
+impl Instance {
+    pub fn is_forwarded(&self) -> bool {
+        false
+    }
+}
+
 /// Arranque del proceso fuera de Windows.
 ///
 /// Todavía no hay instancia única nativa en el mock: siempre se obtiene una

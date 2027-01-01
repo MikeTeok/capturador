@@ -15,19 +15,30 @@ pub const APP_ID: &str = "com.capturador.Capturador";
 /// para que el arranque compile igual que en Windows. No hay handle que
 /// cerrar: el proceso libera el socket al salir.
 #[derive(Debug)]
-pub struct Instance;
+pub struct Instance {
+    forwarded: bool,
+}
+
+impl Instance {
+    /// `true` cuando Rune ya entregó esta ejecución (`--capture`, abrir panel)
+    /// a la instancia primaria; este proceso debe terminar en silencio.
+    pub fn is_forwarded(&self) -> bool {
+        self.forwarded
+    }
+}
 
 /// Toma la instancia única del proceso.
 ///
 /// Rune usa un socket en XDG_RUNTIME_DIR y, si no existe, un directorio
 /// temporal propio del usuario (nunca /tmp directamente). Si ya hay otra
-/// instancia viva, devuelve el mismo mensaje de usuario que Windows.
+/// instancia viva, Rune reenvía los argumentos a la primaria
+/// (`App::on_open_args`) y devuelve `false`: la nueva ejecución termina sin
+/// error.
 pub fn initialize() -> Result<Instance, String> {
-    if rune::single_instance(APP_ID) {
-        Ok(Instance)
-    } else {
-        Err("Capturador is already running.".to_string())
-    }
+    let primary = rune::single_instance(APP_ID);
+    Ok(Instance {
+        forwarded: !primary,
+    })
 }
 
 /// Muestra un error de arranque al usuario.

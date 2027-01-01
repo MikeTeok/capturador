@@ -11,6 +11,13 @@ use windows_sys::Win32::{
 };
 
 pub struct Instance(HANDLE);
+impl Instance {
+    /// Windows keeps the error path for a second launch (argument forwarding
+    /// is not wired into this backend yet).
+    pub fn is_forwarded(&self) -> bool {
+        false
+    }
+}
 impl Drop for Instance {
     fn drop(&mut self) {
         // SAFETY: this is our owned mutex handle, kept open until exit.

@@ -9,19 +9,19 @@ use super::*;
 pub(super) enum CaptureRefusal {
     /// Another operation (capture, save, clipboard, history…) holds `busy`.
     Busy,
-    /// The panel handle or its native window does not exist yet.
+    /// The app handle does not exist yet.
     NoRuntime,
 }
 
 /// Pure form of the guards at the top of `start_capture`.
-pub(super) fn capture_refusal(
-    busy: bool,
-    has_handle: bool,
-    has_panel: bool,
-) -> Option<CaptureRefusal> {
+///
+/// The panel's native window is optional: on Wayland a background launch
+/// (`--background`) has no panel window yet, but capture overlays only need
+/// the app handle.
+pub(super) fn capture_refusal(busy: bool, has_handle: bool) -> Option<CaptureRefusal> {
     if busy {
         Some(CaptureRefusal::Busy)
-    } else if !has_handle || !has_panel {
+    } else if !has_handle {
         Some(CaptureRefusal::NoRuntime)
     } else {
         None
@@ -193,9 +193,7 @@ impl State {
     }
 
     pub(super) fn start_capture(&mut self, mode: CaptureMode, start_session: bool) {
-        if let Some(CaptureRefusal::Busy) =
-            capture_refusal(self.busy, self.handle.is_some(), self.panel.is_some())
-        {
+        if let Some(CaptureRefusal::Busy) = capture_refusal(self.busy, self.handle.is_some()) {
             if self.stale_capture(Instant::now()) {
                 // El worker anterior terminó y su actualización de fin no llegó:
                 // sin esto, cada pulsación posterior se ignoraría para siempre.
@@ -220,7 +218,7 @@ impl State {
         // La tarjeta de sesión se oculta en cuanto empieza la captura para no
         // tapar la selección; vuelve al terminar si la sesión sigue activa.
         self.sync_hud_visibility();
-        let (Some(handle), Some(panel)) = (self.handle.clone(), self.panel.as_ref()) else {
+        let Some(handle) = self.handle.clone() else {
             self.end_capture_without_worker(None);
             return;
         };
@@ -234,7 +232,9 @@ impl State {
         self.pause_toast_for_capture();
         crate::platform::capture::diag_mark_external("t_hide_start");
         let visibility = match platform::CaptureVisibility::hide_windows(
-            std::iter::once(panel)
+            self.panel
+                .as_ref()
+                .into_iter()
                 .chain(hud)
                 .chain(gallery)
                 .chain(toast),

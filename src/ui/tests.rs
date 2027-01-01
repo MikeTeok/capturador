@@ -662,7 +662,8 @@ fn background_start_creates_the_panel_hidden_and_leaves_it_reopenable() {
         "panel_window_options(start_hidden)",
         "PanelState::new(!start_hidden)",
         "if start_hidden {",
-        "finish_startup(s, startup_panel, startup_settings, migrate_startup)",
+        "finish_startup(",
+        "start_capture,",
     ] {
         assert!(production.contains(wiring), "falta el cableado {wiring}");
     }
@@ -2698,24 +2699,18 @@ fn combine_batch_with_one_capture_leaves_the_batch_unchanged() {
 }
 
 /// Las guardas de `start_capture` en orden: `busy` manda y, sin él, la
-/// falta de panel/ventana nativa impide arrancar.
+/// falta de handle de la app impide arrancar. El panel nativo es opcional
+/// (un arranque en segundo plano en Wayland todavía no lo ha creado).
 #[test]
 fn capture_refusals_follow_the_order_of_start_capture() {
-    assert_eq!(capture_refusal(false, true, true), None);
+    assert_eq!(capture_refusal(false, true), None);
+    assert_eq!(capture_refusal(true, true), Some(CaptureRefusal::Busy));
     assert_eq!(
-        capture_refusal(true, true, true),
-        Some(CaptureRefusal::Busy)
-    );
-    assert_eq!(
-        capture_refusal(false, false, true),
+        capture_refusal(false, false),
         Some(CaptureRefusal::NoRuntime)
     );
     assert_eq!(
-        capture_refusal(false, true, false),
-        Some(CaptureRefusal::NoRuntime)
-    );
-    assert_eq!(
-        capture_refusal(true, false, false),
+        capture_refusal(true, false),
         Some(CaptureRefusal::Busy),
         "con busy no se llega a mirar el runtime"
     );

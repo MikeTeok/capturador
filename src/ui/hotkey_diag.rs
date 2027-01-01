@@ -89,7 +89,7 @@ pub(super) fn run_hotkey_diagnostic() {
     );
     eprintln!(
         "  en este diagnóstico (sin panel): capture_refusal = {:?}",
-        capture_refusal(false, false, false)
+        capture_refusal(false, false)
     );
     let presses = Arc::new(AtomicUsize::new(0));
     let counter = presses.clone();
