@@ -95,6 +95,8 @@ pub struct State {
     next_busy_op: u64,
     pub message: String,
     pub preferences: Preferences,
+    /// Generación de la paleta viva de Warm Moon aplicada al panel.
+    pub(super) theme_generation: u64,
     shortcuts: [Registration; ACTION_COUNT],
     /// Worker de captura que posee `busy` ahora mismo; `None` cuando `busy` es
     /// de otra operación (guardado, portapapeles, historial…). Sirve para no

@@ -40,8 +40,9 @@ impl State {
             .collect();
         let theme = self.preferences.theme;
         let language = self.preferences.language;
+        let generation = self.theme_generation;
         gallery.update_if(move |state, _| {
-            let appearance = state.apply_appearance(theme, language);
+            let appearance = state.apply_appearance(theme, language, generation);
             state.set_items(items) || appearance
         });
     }

@@ -109,6 +109,7 @@ impl DemoChoice {
                     Theme::Dark => 0,
                     Theme::Light => 1,
                     Theme::System => 2,
+                    Theme::WarmMoon => 3,
                 },
             ),
             Self::Idioma => (
@@ -243,11 +244,31 @@ fn panel_setup(s: &mut State, waker: rune::Waker) {
     s.sync_thumbs();
 }
 
+/// Cada cuánto se consulta el estado de Warm Moon mientras su tema está activo.
+const WARM_MOON_POLL: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// Poll del panel: con el tema Warm Moon activo relee su paleta viva y avisa a
+/// todas las ventanas para que se repinten con los colores nuevos.
+fn panel_poll(s: &mut State, _seconds: f64, tx: &mut Tx) -> bool {
+    if s.preferences.theme != Theme::WarmMoon {
+        return false;
+    }
+    tx.wake_after(WARM_MOON_POLL);
+    let generation = crate::warm_moon::refresh();
+    if generation == s.theme_generation {
+        return false;
+    }
+    s.theme_generation = generation;
+    s.sync_hud();
+    true
+}
+
 pub fn spec() -> AppSpec<State> {
     AppSpec {
         min_size: Some(PANEL_MIN_SIZE),
         scenes: PANEL_SCENES,
         setup: Some(panel_setup),
+        poll: Some(panel_poll),
         on_key: Some(|s, event, tx| {
             if "ctrl+s"
                 .parse::<Chord>()

@@ -62,7 +62,7 @@ fn srgb_channel(v: u8) -> f32 {
 }
 
 /// Construye un [`Color`] opaco a partir de componentes sRGB de 8 bits.
-fn rgb8(r: u8, g: u8, b: u8) -> Color {
+pub(crate) fn rgb8(r: u8, g: u8, b: u8) -> Color {
     Color {
         r: srgb_channel(r),
         g: srgb_channel(g),
@@ -192,6 +192,21 @@ pub fn palette(dark: bool) -> Palette {
         dark_palette()
     } else {
         light_palette()
+    }
+}
+
+/// Paleta que corresponde al tema elegido en Preferencias.
+///
+/// `System` sigue el valor del sistema que ya resolvió Rune; `WarmMoon` usa la
+/// instantánea viva de [`crate::warm_moon`] (actualizada por el anfitrión al
+/// leer el estado de Warm Moon). El resto de temas conserva las paletas
+/// propias de Capturador.
+pub fn palette_for(theme: crate::preferences::Theme, system_dark: bool) -> Palette {
+    match theme {
+        crate::preferences::Theme::Dark => palette(true),
+        crate::preferences::Theme::Light => palette(false),
+        crate::preferences::Theme::System => palette(system_dark),
+        crate::preferences::Theme::WarmMoon => crate::warm_moon::current_palette(),
     }
 }
 
@@ -778,5 +793,29 @@ mod tests {
         assert_ne!(dark.window_tint, light.window_tint);
         assert_ne!(dark.window_opaque, light.window_opaque);
         assert_ne!(dark.text, light.text);
+    }
+
+    #[test]
+    fn palette_for_routes_each_theme_to_its_palette() {
+        use crate::preferences::Theme;
+        for system_dark in [false, true] {
+            assert_eq!(palette_for(Theme::Dark, system_dark), palette(true));
+            assert_eq!(palette_for(Theme::Light, system_dark), palette(false));
+            assert_eq!(
+                palette_for(Theme::System, system_dark),
+                palette(system_dark)
+            );
+        }
+        let warm = palette_for(Theme::WarmMoon, false);
+        assert_ne!(
+            warm,
+            palette(true),
+            "Warm Moon no reutiliza la paleta oscura"
+        );
+        assert_ne!(
+            warm,
+            palette(false),
+            "Warm Moon no reutiliza la paleta clara"
+        );
     }
 }

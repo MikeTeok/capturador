@@ -28,6 +28,9 @@ pub fn run() {
         }
         startup_mark("capturador.run");
     }
+    // Carga la paleta viva de Warm Moon antes de crear las ventanas: el
+    // primer fotograma ya usa los colores actuales del escritorio.
+    crate::warm_moon::refresh();
     // Icono de marca de las ventanas (título, barra de tareas y Alt+Tab). Rune
     // no carga el icono del ejecutable por sí solo: se le pasa el PNG oficial
     // embebido (256×256, lienzo cuadrado y vecino más próximo).
@@ -243,6 +246,7 @@ pub fn run() {
                 pins: Some(pins),
                 tray: None,
                 preferences: loaded,
+                theme_generation: crate::warm_moon::current_generation(),
                 prefs_path: preferences_path,
                 live_hotkeys,
                 shared_preferences: Some(shared_for_state),

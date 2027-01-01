@@ -53,6 +53,8 @@ mod panel_theme;
 mod panel_thumbs;
 #[cfg(any(windows, target_os = "linux"))]
 mod panel_view;
+#[cfg(any(windows, target_os = "linux"))]
+mod warm_moon;
 // Benchmarks headless ignorados por defecto; no entran en el binario.
 #[cfg(all(test, any(windows, target_os = "linux")))]
 mod perf_bench;

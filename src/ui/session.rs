@@ -32,10 +32,25 @@ fn scheme_needs_update(scheme: rune::ColorScheme) -> bool {
 
 /// Aplica tema e idioma a la pila del aviso y devuelve si algo cambió: el
 /// `update_if` evita repintar cuando la captura no trae ningún cambio visual.
+#[cfg(test)]
 fn apply_toast_theme_language(
     toast: &mut toast::ToastStack,
     theme: Theme,
     language: crate::preferences::Language,
+) -> bool {
+    apply_toast_theme_language_at(
+        toast,
+        theme,
+        language,
+        crate::warm_moon::current_generation(),
+    )
+}
+
+fn apply_toast_theme_language_at(
+    toast: &mut toast::ToastStack,
+    theme: Theme,
+    language: crate::preferences::Language,
+    generation: u64,
 ) -> bool {
     let theme_changed = toast.theme() != theme;
     if theme_changed {
@@ -45,7 +60,8 @@ fn apply_toast_theme_language(
     if language_changed {
         toast.set_language(language);
     }
-    theme_changed || language_changed
+    let generation_changed = toast.set_theme_generation(generation);
+    theme_changed || language_changed || generation_changed
 }
 
 /// Margen vertical de la tarjeta de sesión arriba a la derecha.
@@ -153,6 +169,8 @@ pub struct Hud {
     pub shortcut: String,
     pub theme: Theme,
     pub language: crate::preferences::Language,
+    /// Generación de la paleta viva de Warm Moon aplicada al HUD.
+    pub(super) theme_generation: u64,
     pub(super) panel: Option<AppHandle<State>>,
     /// Pulsaciones recibidas del botón «Finalizar sesión»: el panel no es
     /// inspeccionable en headless, así que las pruebas cuentan la solicitud.
@@ -167,6 +185,7 @@ impl Default for Hud {
             shortcut: preferences::DEFAULT_HOTKEY_SESSION_FINISH.into(),
             theme: Theme::Dark,
             language: crate::preferences::Language::Es,
+            theme_generation: crate::warm_moon::current_generation(),
             panel: None,
             #[cfg(test)]
             finish_presses: 0,
@@ -177,12 +196,30 @@ impl Default for Hud {
 impl Hud {
     /// Aplica el estado que sincroniza el panel y devuelve si algo cambió:
     /// con `update_if` la vista del HUD solo se repinta cuando hay algo nuevo.
+    #[cfg(test)]
     fn apply(
         &mut self,
         count: usize,
         shortcut: String,
         theme: Theme,
         language: crate::preferences::Language,
+    ) -> bool {
+        self.apply_generation(
+            count,
+            shortcut,
+            theme,
+            language,
+            crate::warm_moon::current_generation(),
+        )
+    }
+
+    fn apply_generation(
+        &mut self,
+        count: usize,
+        shortcut: String,
+        theme: Theme,
+        language: crate::preferences::Language,
+        generation: u64,
     ) -> bool {
         let mut changed = false;
         if self.count != count {
@@ -199,6 +236,10 @@ impl Hud {
         }
         if self.language != language {
             self.language = language;
+            changed = true;
+        }
+        if self.theme_generation != generation {
+            self.theme_generation = generation;
             changed = true;
         }
         changed
@@ -244,17 +285,23 @@ impl State {
                 window.set_color_scheme(scheme);
             }
         }
+        let generation = self.theme_generation;
         if self.gallery_open
             && let Some(gallery) = &self.gallery
         {
             let theme = self.preferences.theme;
             let language = self.preferences.language;
-            gallery.update_if(move |g, _| g.apply_appearance(theme, language));
+            gallery.update_if(move |g, _| g.apply_appearance(theme, language, generation));
         }
         if let Some(toast) = &self.toast {
             let theme = self.preferences.theme;
             let language = self.preferences.language;
-            toast.update_if(move |t, _| apply_toast_theme_language(t, theme, language));
+            toast.update_if(move |t, _| {
+                apply_toast_theme_language_at(t, theme, language, generation)
+            });
+        }
+        if let Some(settings) = &self.settings {
+            settings.update_if(move |s, _| s.apply_theme_generation(generation));
         }
         if let Some(tray) = &self.tray {
             tray.set_status(tray_runtime::TrayStatus {
@@ -267,7 +314,7 @@ impl State {
         let shortcut = self.session_shortcut_label();
         let theme = self.preferences.theme;
         let language = self.preferences.language;
-        hud.update_if(move |s, _| s.apply(count, shortcut, theme, language));
+        hud.update_if(move |s, _| s.apply_generation(count, shortcut, theme, language, generation));
     }
     /// Muestra la tarjeta de sesión solo con sesión activa y fuera de una
     /// captura; durante la captura la oculta para no tapar la selección.
@@ -361,9 +408,7 @@ impl State {
 }
 
 pub fn hud(s: &Hud, cx: &mut Cx<Hud>) -> El {
-    let palette = crate::panel_theme::palette(
-        crate::settings::resolve_theme_for(s.theme, cx.system_dark()).dark(),
-    );
+    let palette = crate::panel_theme::palette_for(s.theme, cx.system_dark());
     let count = i18n::capture_count(s.language, s.count as u32);
     let finish = i18n::tr(s.language, "action.finish_session");
     // El atajo deja de ser texto principal: solo queda en el tooltip accesible

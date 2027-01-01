@@ -253,6 +253,8 @@ pub struct ToastStack {
     copy_feedback: Option<model::CopyFeedback>,
     /// Idioma de las etiquetas accesibles y ayudas de las tarjetas.
     language: Language,
+    /// Generación de la paleta viva de Warm Moon que pintó la pila.
+    theme_generation: u64,
 }
 
 impl Default for ToastStack {

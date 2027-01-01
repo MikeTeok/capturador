@@ -354,6 +354,8 @@ pub struct Settings {
     /// Atajo Ctrl+Alt pendiente de confirmación porque escribe un carácter en
     /// la distribución activa (AltGr = Ctrl+Alt).
     pub(super) altgr_armed: Option<(HotkeyField, String)>,
+    /// Generación de la paleta viva de Warm Moon que pintó la ventana.
+    pub(super) theme_generation: u64,
 }
 
 impl Default for Settings {
@@ -388,12 +390,22 @@ impl Settings {
             printscreen_confirm: None,
             layout_probe: Arc::new(crate::platform::active_layout_char),
             altgr_armed: None,
+            theme_generation: crate::warm_moon::current_generation(),
         }
     }
 
     /// Copia de trabajo, con los cambios optimistas aún sin confirmar.
     pub fn preferences(&self) -> &Preferences {
         &self.prefs
+    }
+
+    /// Marca la generación de Warm Moon aplicada; `true` si hay que repintar.
+    pub(crate) fn apply_theme_generation(&mut self, generation: u64) -> bool {
+        if self.theme_generation == generation {
+            return false;
+        }
+        self.theme_generation = generation;
+        true
     }
 
     /// Última copia confirmada por el anfitrión.

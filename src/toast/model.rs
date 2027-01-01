@@ -149,6 +149,7 @@ impl ToastStack {
             hovered_card: None,
             copy_feedback: None,
             language: Language::default(),
+            theme_generation: crate::warm_moon::current_generation(),
         }
     }
 
@@ -175,6 +176,15 @@ impl ToastStack {
     /// Tema actual.
     pub fn theme(&self) -> Theme {
         self.theme
+    }
+
+    /// Marca la generación de Warm Moon aplicada; `true` si cambió.
+    pub fn set_theme_generation(&mut self, generation: u64) -> bool {
+        if self.theme_generation == generation {
+            return false;
+        }
+        self.theme_generation = generation;
+        true
     }
 
     /// Idioma de las etiquetas accesibles y ayudas de las tarjetas.

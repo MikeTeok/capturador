@@ -94,7 +94,7 @@ impl Language {
     }
 }
 
-/// Tema visual. Códigos estables en disco: `system` / `light` / `dark`.
+/// Tema visual. Códigos estables en disco: `system` / `light` / `dark` / `warm_moon`.
 /// El valor por defecto es `system`: seguir el tema de Windows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Theme {
@@ -105,11 +105,13 @@ pub enum Theme {
     Light,
     /// Tema oscuro.
     Dark,
+    /// Paleta viva sincronizada con Warm Moon (Crabshell).
+    WarmMoon,
 }
 
 impl Theme {
     /// Todos los temas soportados.
-    pub const ALL: [Self; 3] = [Self::System, Self::Light, Self::Dark];
+    pub const ALL: [Self; 4] = [Self::System, Self::Light, Self::Dark, Self::WarmMoon];
 
     /// Código estable en disco.
     pub fn as_str(self) -> &'static str {
@@ -117,6 +119,7 @@ impl Theme {
             Self::System => "system",
             Self::Light => "light",
             Self::Dark => "dark",
+            Self::WarmMoon => "warm_moon",
         }
     }
 
@@ -126,6 +129,7 @@ impl Theme {
             "system" => Some(Self::System),
             "light" => Some(Self::Light),
             "dark" => Some(Self::Dark),
+            "warm_moon" => Some(Self::WarmMoon),
             _ => None,
         }
     }
@@ -477,7 +481,11 @@ mod tests {
         assert_eq!(preferences.theme.as_str(), "system");
         assert_eq!(Theme::Light.as_str(), "light");
         assert_eq!(Theme::Dark.as_str(), "dark");
-        assert_eq!(Theme::ALL, [Theme::System, Theme::Light, Theme::Dark]);
+        assert_eq!(Theme::WarmMoon.as_str(), "warm_moon");
+        assert_eq!(
+            Theme::ALL,
+            [Theme::System, Theme::Light, Theme::Dark, Theme::WarmMoon]
+        );
         assert_eq!(preferences.hotkeys.capture, "Impr Pant");
         assert_eq!(preferences.hotkeys.capture_fallback, "Ctrl+Alt+C");
         assert_eq!(
@@ -513,6 +521,8 @@ mod tests {
         assert_eq!(Theme::from_code("system"), Some(Theme::System));
         assert_eq!(Theme::from_code("light"), Some(Theme::Light));
         assert_eq!(Theme::from_code("dark"), Some(Theme::Dark));
+        assert_eq!(Theme::from_code("warm_moon"), Some(Theme::WarmMoon));
+        assert_eq!(Theme::from_code("warm-moon"), None);
         assert_eq!(Theme::from_code("claro"), None);
     }
 

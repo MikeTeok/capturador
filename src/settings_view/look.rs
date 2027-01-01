@@ -69,8 +69,13 @@ impl Look {
     /// Vista Rune: Rune ya escala en puntos, así que las medidas no se
     /// multiplican; solo el hilo se corrige para medir 1 px físico.
     pub fn in_points(dark: bool, scale: f32) -> Self {
+        Self::in_points_with(panel_theme::palette(dark), scale)
+    }
+
+    /// Como [`Look::in_points`], con una paleta ya resuelta para el tema activo.
+    pub fn in_points_with(palette: Palette, scale: f32) -> Self {
         Self {
-            palette: panel_theme::palette(dark),
+            palette,
             metrics: Metrics::new(1.0),
             hairline: hairline_points(scale),
         }
@@ -79,8 +84,13 @@ impl Look {
     /// Render fuera de Rune (pruebas o capturas headless): las medidas se
     /// escalan con `scale` como haría un monitor de ese DPI.
     pub fn for_theme(dark: bool, scale: f32) -> Self {
+        Self::for_theme_with(panel_theme::palette(dark), scale)
+    }
+
+    /// Como [`Look::for_theme`], con una paleta ya resuelta para el tema activo.
+    pub fn for_theme_with(palette: Palette, scale: f32) -> Self {
         Self {
-            palette: panel_theme::palette(dark),
+            palette,
             metrics: Metrics::new(scale),
             hairline: hairline_points(scale),
         }

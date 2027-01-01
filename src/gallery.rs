@@ -90,6 +90,7 @@ pub struct Gallery {
     prune_pending: bool,
     theme: Theme,
     language: Language,
+    theme_generation: u64,
 }
 
 impl Gallery {
@@ -118,6 +119,7 @@ impl Gallery {
             prune_pending: false,
             theme: Theme::Dark,
             language: Language::Es,
+            theme_generation: crate::warm_moon::current_generation(),
         }
     }
 
@@ -132,18 +134,34 @@ impl Gallery {
         gallery
     }
 
-    pub(crate) fn apply_appearance(&mut self, theme: Theme, language: Language) -> bool {
-        if self.theme == theme && self.language == language {
-            return false;
+    pub(crate) fn apply_appearance(
+        &mut self,
+        theme: Theme,
+        language: Language,
+        generation: u64,
+    ) -> bool {
+        let generation_changed = self.theme_generation != generation;
+        self.theme_generation = generation;
+        let appearance_changed = self.theme != theme || self.language != language;
+        if appearance_changed {
+            self.set_theme(theme);
+            self.set_language(language);
         }
-        self.set_theme(theme);
-        self.set_language(language);
-        true
+        appearance_changed || generation_changed
     }
 
     /// Tema de la galería; oscuro por defecto.
     pub fn set_theme(&mut self, theme: Theme) {
         self.theme = theme;
+    }
+
+    /// Marca la generación de Warm Moon aplicada; `true` si hay que repintar.
+    pub(super) fn apply_theme_generation(&mut self, generation: u64) -> bool {
+        if self.theme_generation == generation {
+            return false;
+        }
+        self.theme_generation = generation;
+        true
     }
 
     /// Idioma de los textos de la galería; español por defecto.

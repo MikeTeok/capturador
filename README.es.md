@@ -51,6 +51,10 @@
 - **Compatible con HDR en Windows**: todos los modos de captura, también el scroll, conservan los colores que ves en un monitor HDR y guardan un PNG normal que se ve bien en cualquier sitio. En las capturas de región, ventana, monitor y escritorio puedes guardar además el original HDR sin pérdida (`.jxr`) cuando algo brilla o tiene más color de lo que cabe en SDR: actívalo en **Ajustes → General**.
 - **Historial local**: recupera capturas anteriores y elige cuánto tiempo y espacio guardar. Todo se queda en tu equipo.
 
+## Qué añade esta bifurcación
+
+- **Tema Warm Moon**: Ajustes → General → Tema añade **Warm Moon**, que lee la paleta viva y la opacidad de `~/.local/state/warm-moon/state.json` (`$XDG_STATE_HOME/warm-moon/state.json`). Los cambios de paleta hechos en Ajustes de Warm Moon llegan al panel, Ajustes, galería, indicador de sesión, aviso flotante y capturas fijadas mientras el tema está activo; las ventanas de Capturador siguen siendo opacas por diseño. El código estable guardado es `warm_moon`.
+
 ## My PC, My Software
 
 <p align="center"><a href="https://mypcmysoftware.com/"><img src="docs/assets/mypc-suite.webp" width="100%" alt="My PC My Software: un ordenador antiguo escribe 4 8 15 16 23 42 en su pantalla"></a></p>

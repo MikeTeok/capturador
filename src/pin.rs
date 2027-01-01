@@ -47,7 +47,7 @@ use std::{
     sync::{Arc, Mutex, Weak},
 };
 
-use crate::preferences::Language;
+use crate::preferences::{Language, Theme};
 use rune::{
     AppSpec, Color, Cx, Drag, El, Key, KeyEvent, OverlayHandle, OverlayPlacement, Phase, Pixels,
     SurfaceFit, TextStyle, Tx, WindowHandle, col, el, row, text,
@@ -1058,6 +1058,8 @@ pub struct Pin {
     pub window: PinWindow,
     /// Idioma de las etiquetas de la barra.
     pub language: Language,
+    /// Tema con el que se pinta la barra (incluye Warm Moon).
+    pub theme: Theme,
     /// Acciones del hub; si falta (pruebas o `--snap`) «Desfijar» cierra con `Tx`.
     pub on_action: Option<OnPinAction>,
 }
@@ -1068,6 +1070,7 @@ impl Default for Pin {
             content: None,
             window: PinWindow::default(),
             language: Language::default(),
+            theme: Theme::System,
             on_action: None,
         }
     }
@@ -1086,6 +1089,12 @@ impl Pin {
     /// Idioma de las etiquetas de la barra.
     pub fn with_language(mut self, language: Language) -> Self {
         self.language = language;
+        self
+    }
+
+    /// Tema con el que se pinta la barra.
+    pub fn with_theme(mut self, theme: Theme) -> Self {
+        self.theme = theme;
         self
     }
 
@@ -1240,7 +1249,7 @@ fn toolbar_action(
 
 pub(crate) fn view(s: &Pin, cx: &mut Cx<Pin>) -> El {
     use crate::{capture_toolbar, i18n, icons, panel_theme};
-    let palette = panel_theme::palette(cx.system_dark());
+    let palette = panel_theme::palette_for(s.theme, cx.system_dark());
     let lang = s.language;
     let original_size = s.content.as_ref().map(PinContent::original_size);
     let layout = pin_card_layout(original_size, cx.env().scale);

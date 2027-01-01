@@ -51,9 +51,9 @@ struct Look {
 impl Look {
     /// Rune ya escala puntos: las medidas no se multiplican; solo el hilo se
     /// corrige para medir un píxel físico.
-    fn in_points(dark: bool, scale: f32) -> Self {
+    fn in_points_with(palette: Palette, scale: f32) -> Self {
         Self {
-            palette: panel_theme::palette(dark),
+            palette,
             metrics: Metrics::new(1.0),
             hairline: hairline_points(scale),
         }
@@ -186,8 +186,8 @@ fn meta_bucket(created: SystemTime, now: SystemTime) -> u64 {
 
 /// Vista pura: no abre rutas, no prepara miniaturas ni emite acciones.
 pub fn view(s: &Gallery, cx: &mut Cx<Gallery>) -> El {
-    let dark = s.is_dark(cx.system_dark());
-    let look = Look::in_points(dark, cx.env().scale);
+    let palette = panel_theme::palette_for(s.theme, cx.system_dark());
+    let look = Look::in_points_with(palette, cx.env().scale);
     let p = look.palette;
     let m = look.metrics;
     let viewport = cx.window_size();

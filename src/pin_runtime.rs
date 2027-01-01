@@ -79,7 +79,7 @@ use crate::pin::{
     MAX_DECODED_PREVIEWS, OnPinAction, Pin, PinCommand, PinContent, PinGeometry, PinOverlaySlot,
     PinWindow, PreviewCache, handle_key as pin_handle_key, spec as pin_spec, view as pin_view,
 };
-use crate::preferences::Language;
+use crate::preferences::{Language, Theme};
 
 /// Prefijo de las claves de ventana fijada (`captura-fijada-<id>`).
 ///
@@ -417,6 +417,17 @@ impl<H: 'static> PinHost<H> {
     /// Como [`Self::open`], con el idioma de la interfaz para las etiquetas
     /// accesibles de la barra de acciones.
     pub fn open_with_language(&self, path: impl Into<PathBuf>, language: Language) -> PinId {
+        self.open_with_language_and_theme(path, language, Theme::System)
+    }
+
+    /// Como [`Self::open_with_language`], con el tema activo del panel para
+    /// que la barra fijada siga la misma paleta (incluido Warm Moon).
+    pub fn open_with_language_and_theme(
+        &self,
+        path: impl Into<PathBuf>,
+        language: Language,
+        theme: Theme,
+    ) -> PinId {
         let path = path.into();
         let id = self.registry.allocate();
         let host = self.clone();
@@ -424,7 +435,7 @@ impl<H: 'static> PinHost<H> {
         let previews = Arc::clone(&self.previews);
         let worker = crate::pin::enqueue_decode(&failure_path, move || {
             match crate::pin::guarded_decode(|| decode_pin(&path, &previews)) {
-                Ok(content) => host.schedule_open(id, path, content, language),
+                Ok(content) => host.schedule_open(id, path, content, language, theme),
                 Err(error) => host.report(PinEvent::Failed { id, path, error }),
             }
         });
@@ -443,7 +454,14 @@ impl<H: 'static> PinHost<H> {
     /// Se puede llamar desde cualquier hilo: `AppHandle::update` ejecuta la
     /// creación en el hilo de UI y `AppHandle::overlay` encola el overlay para
     /// el siguiente turno.
-    fn schedule_open(&self, id: PinId, path: PathBuf, content: PinContent, language: Language) {
+    fn schedule_open(
+        &self,
+        id: PinId,
+        path: PathBuf,
+        content: PinContent,
+        language: Language,
+        theme: Theme,
+    ) {
         let ui = self.ui.clone();
         let overlay_ui = self.ui.clone();
         let events = Arc::clone(&self.events);
@@ -490,6 +508,7 @@ impl<H: 'static> PinHost<H> {
             let build = move || {
                 let state = Pin::with_window(content, overlay_window)
                     .with_language(language)
+                    .with_theme(theme)
                     .with_action(on_action);
                 let mut announced = false;
                 let spec = OverlaySpec::new(OVERLAY_NAME, surface_size, pin_view)

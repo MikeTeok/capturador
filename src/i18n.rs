@@ -978,6 +978,11 @@ pub const LABELS: &[Label] = &[
         en: "System",
     },
     Label {
+        key: "theme.warm_moon",
+        es: "Warm Moon",
+        en: "Warm Moon",
+    },
+    Label {
         key: "toast.capture.help",
         es: "Clic derecho para seleccionar · Doble clic para abrir · Arrastra para exportar",
         en: "Right-click to select · Double-click to open · Drag to export",
@@ -1135,6 +1140,7 @@ pub fn theme_label(lang: Language, theme: Theme) -> &'static str {
             Theme::System => "theme.system",
             Theme::Light => "theme.light",
             Theme::Dark => "theme.dark",
+            Theme::WarmMoon => "theme.warm_moon",
         },
     )
 }

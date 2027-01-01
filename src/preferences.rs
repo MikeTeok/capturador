@@ -243,7 +243,7 @@
 
 mod defaults;
 mod error;
-mod json;
+pub(crate) mod json;
 mod model;
 mod normalize;
 mod schema;

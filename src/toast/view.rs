@@ -315,7 +315,7 @@ fn card_view(s: &ToastStack, p: &crate::panel_theme::Palette, card: &Card, index
 /// tarjetas enseña el escritorio. Si esta raíz volviera a rellenarse con
 /// `window_opaque`, la pila recuperaría el bloque común detrás de todas.
 pub fn view(s: &ToastStack, cx: &mut Cx<ToastStack>) -> El {
-    let palette = crate::panel_theme::palette(s.is_dark(cx.system_dark()));
+    let palette = crate::panel_theme::palette_for(s.theme(), cx.system_dark());
     let mut list = col()
         .key("toast-scroll")
         .w_full()

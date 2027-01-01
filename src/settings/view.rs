@@ -24,6 +24,7 @@ pub fn theme_is_dark(theme: Theme, system_dark: bool) -> bool {
         Theme::Dark => true,
         Theme::Light => false,
         Theme::System => system_dark,
+        Theme::WarmMoon => crate::warm_moon::is_dark(),
     }
 }
 
@@ -57,6 +58,15 @@ pub fn theme_scheme(theme: Theme) -> rune::ColorScheme {
         Theme::Dark => rune::ColorScheme::Dark,
         Theme::Light => rune::ColorScheme::Light,
         Theme::System => rune::ColorScheme::System,
+        // Warm Moon no sigue al SO: el marco toma el mismo lado que la paleta
+        // viva para que contenido y barra de título no discrepen.
+        Theme::WarmMoon => {
+            if crate::warm_moon::is_dark() {
+                rune::ColorScheme::Dark
+            } else {
+                rune::ColorScheme::Light
+            }
+        }
     }
 }
 
@@ -133,6 +143,17 @@ fn scene_light(s: &mut Settings) {
     s.status.hotkey_status = "Registro aceptado por Windows: 4/4 atajos.".into();
 }
 
+/// Poll de Ajustes: con el tema Warm Moon activo relee su paleta viva para
+/// repintar la ventana aunque el panel esté oculto en la bandeja.
+fn settings_poll(s: &mut Settings, _seconds: f64, tx: &mut Tx) -> bool {
+    if s.preferences().theme != Theme::WarmMoon {
+        return false;
+    }
+    tx.wake_after(std::time::Duration::from_millis(500));
+    let generation = crate::warm_moon::refresh();
+    s.apply_theme_generation(generation)
+}
+
 /// Especificación de la ventana de Ajustes.
 ///
 /// La vista es la declarativa de crate::settings_view (SET-01); el estado sigue
@@ -151,6 +172,7 @@ pub fn spec() -> AppSpec<Settings> {
             ("claro", scene_light),
         ],
         on_key: Some(window_key),
+        poll: Some(settings_poll),
         ..AppSpec::new(
             "Ajustes de Capturador",
             (800.0, 640.0),

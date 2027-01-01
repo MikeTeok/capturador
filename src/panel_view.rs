@@ -46,7 +46,7 @@
 
 use crate::{
     i18n, icons,
-    panel_theme::{Metrics, palette},
+    panel_theme::{Metrics, palette_for},
     platform::capture::CaptureMode,
     ui::State,
 };
@@ -138,8 +138,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
 /// Cuerpo del panel. `notice` llega resuelto para que las pruebas puedan
 /// renderizar con y sin banda sin consultar el registro.
 fn panel(s: &State, cx: &mut Cx<State>, notice: Option<PrintScreenNotice>) -> El {
-    let dark = s.is_dark(cx.system_dark());
-    let palette = palette(dark);
+    let palette = palette_for(s.preferences.theme, cx.system_dark());
     let metrics = Metrics::new(1.0);
     let lang = s.preferences.language;
     let idle = !s.busy;

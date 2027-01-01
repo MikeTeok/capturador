@@ -5,7 +5,7 @@ use crate::platform::capture::{
     Region,
     stitching::{Frame, FrameStitcher, PushOutcome},
 };
-use crate::preferences::{self, Language};
+use crate::preferences::{self, Language, Theme};
 use anyhow::{Context, Result, bail, ensure};
 use desktop_capture::{Frames, Source, with_sources};
 use desktop_region::Crop;
@@ -154,6 +154,7 @@ struct OverlayState {
     crop: Crop,
     extension: Extension,
     send: Sender<Command>,
+    theme: Theme,
 }
 
 fn close_overlay<T: 'static>(overlay: &OverlayHandle<T>) {
@@ -252,7 +253,7 @@ fn overlay_view(s: &OverlayState, cx: &mut Cx<OverlayState>) -> El {
         return col().w_full().h_full();
     };
     let (w, h) = cx.window_size();
-    let theme = crate::panel_theme::palette(cx.system_dark());
+    let theme = crate::panel_theme::palette_for(s.theme, cx.system_dark());
     let accent = theme.accent;
     let crop = s.extension.viewport(s.crop);
     if s.extension.live {
@@ -417,7 +418,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
     let Some(c) = &s.scroll else { return col() };
     let en = s.preferences.language == Language::En;
     let tr = |es: &'static str, en_text: &'static str| if en { en_text } else { es };
-    let theme = crate::panel_theme::palette(s.is_dark(cx.system_dark()));
+    let theme = crate::panel_theme::palette_for(s.preferences.theme, cx.system_dark());
     let accent = theme.accent;
     let ink = theme.text;
     let look = theme.look();
@@ -877,6 +878,7 @@ fn overlay_session(
     handle: &AppHandle<State>,
     frames: &mut Frames,
     remote: &crate::platform::ScrollInjector,
+    theme: Theme,
 ) -> Result<Option<Region>> {
     let Some((w, h, mut data)) = frames.first(|| false)? else {
         return Ok(None);
@@ -902,6 +904,7 @@ fn overlay_session(
             },
             extension: Extension::default(),
             send,
+            theme,
         };
         (selector_spec(display), state)
     });
@@ -970,14 +973,14 @@ fn overlay_session(
     result
 }
 
-pub(crate) fn region(handle: &AppHandle<State>) -> Result<Option<Region>, String> {
+pub(crate) fn region(handle: &AppHandle<State>, theme: Theme) -> Result<Option<Region>, String> {
     // X11 nativo: overlay real con auto-scroll por el borde inferior (sin portal).
     // En Wayland se negocia una sesión conjunta de pantalla y teclado.
     #[cfg(target_os = "linux")]
     if let Some(result) = crate::platform::capture::try_x11_scroll() {
         return result;
     }
-    match capture(handle) {
+    match capture(handle, theme) {
         Err(err) if err.is::<desktop_capture::Unavailable>() || err.is::<OverlayUnavailable>() => {
             crate::platform::capture::select_region()
         }
@@ -985,13 +988,13 @@ pub(crate) fn region(handle: &AppHandle<State>) -> Result<Option<Region>, String
     }
 }
 
-fn capture(handle: &AppHandle<State>) -> Result<Option<Region>> {
+fn capture(handle: &AppHandle<State>, theme: Theme) -> Result<Option<Region>> {
     if crate::platform::session::current().is_wayland()
         && desktop_capture::require_plugins(&["pipewiresrc", "videoconvert"]).is_ok()
     {
         match crate::platform::ScrollInjector::open() {
             Ok(Some(rd)) if rd.can_scroll() => {
-                return overlay_session(handle, &mut Frames::start(&rd.pipeline())?, &rd);
+                return overlay_session(handle, &mut Frames::start(&rd.pipeline())?, &rd, theme);
             }
             Ok(Some(rd)) => return session(handle, &mut Frames::start(&rd.pipeline())?),
             Ok(None) => {}
@@ -1034,7 +1037,7 @@ pub(crate) fn standalone() -> Result<Option<Region>, String> {
             s.preferences = preferences::load_deferring_cleanup(path).preferences;
         }
         std::thread::spawn(move || {
-            let _ = tx.send(capture(&handle).map_err(|e| format!("{e:#}")));
+            let _ = tx.send(capture(&handle, Theme::System).map_err(|e| format!("{e:#}")));
             handle.quit();
         });
         s
@@ -1060,6 +1063,7 @@ mod tests {
             },
             extension: Extension::default(),
             send,
+            theme: Theme::System,
         };
         let mut rt = rune::Runtime::new(s, overlay_view, (320., 200.), rune::Env::new(false, 1.25));
         rt.frame(0.);
@@ -1121,6 +1125,7 @@ mod tests {
             },
             extension: Extension::default(),
             send,
+            theme: Theme::System,
         };
         let mut rt =
             rune::Runtime::new(state, overlay_view, (320., 200.), rune::Env::new(false, 1.));
@@ -1184,6 +1189,7 @@ mod tests {
             },
             extension: Extension::default(),
             send,
+            theme: Theme::System,
         };
         let mut rt = rune::Runtime::new(s, overlay_view, (320., 200.), rune::Env::new(false, 1.));
         rt.frame(0.);
@@ -1281,6 +1287,7 @@ mod tests {
                 },
                 extension: Extension::default(),
                 send,
+                theme: Theme::System,
             };
             let mut rt =
                 rune::Runtime::new(state, overlay_view, (320., 200.), rune::Env::new(false, 1.));

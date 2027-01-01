@@ -143,8 +143,8 @@ use rune::{Cursor, Cx, El};
 /// Es la vista que monta `settings::spec()`; recibe el mismo `Settings` que el
 /// resto del módulo.
 pub fn view(s: &Settings, cx: &mut Cx<Settings>) -> El {
-    let dark = s.is_dark(cx.system_dark());
-    let look = Look::in_points(dark, cx.env().scale);
+    let palette = crate::panel_theme::palette_for(s.preferences().theme, cx.system_dark());
+    let look = Look::in_points_with(palette, cx.env().scale);
     let state = SettingsViewState::new(s.section())
         .with_language(lang_from(s.preferences().language))
         .with_open_choice(s.open_choice());

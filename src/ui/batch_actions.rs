@@ -105,7 +105,11 @@ impl State {
     }
     pub(super) fn pin_path(&self, path: PathBuf) {
         if let Some(pins) = &self.pins {
-            pins.open_with_language(path.clone(), self.preferences.language);
+            pins.open_with_language_and_theme(
+                path.clone(),
+                self.preferences.language,
+                self.preferences.theme,
+            );
         }
         // La fijada sustituye a la previsualización flotante: al pulsar fijar
         // no debe quedar la misma captura dos veces en pantalla.

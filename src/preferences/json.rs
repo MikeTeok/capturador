@@ -4,10 +4,10 @@
 //! reemite), acepta un BOM UTF-8 inicial y limita la profundidad de anidamiento.
 //! Es la capa interna que usan el esquema y la persistencia.
 
-pub(super) type JsonObject = Vec<(String, Json)>;
+pub(crate) type JsonObject = Vec<(String, Json)>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum Json {
+pub(crate) enum Json {
     Null,
     Bool(bool),
     /// Número JSON original validado; no se convierte por float y se reemite.
@@ -22,14 +22,14 @@ pub(super) enum Problem {
     Corrupt(String),
     UnsupportedVersion { found: String, supported: u32 },
 }
-pub(super) fn obj_get<'a>(object: &'a JsonObject, key: &str) -> Option<&'a Json> {
+pub(crate) fn obj_get<'a>(object: &'a JsonObject, key: &str) -> Option<&'a Json> {
     object
         .iter()
         .find(|(candidate, _)| candidate == key)
         .map(|(_, value)| value)
 }
 
-pub(super) fn obj_set(object: &mut JsonObject, key: &str, value: Json) {
+pub(crate) fn obj_set(object: &mut JsonObject, key: &str, value: Json) {
     if let Some((_, existing)) = object.iter_mut().find(|(candidate, _)| candidate == key) {
         *existing = value;
     } else {
@@ -274,7 +274,7 @@ impl<'a> Parser<'a> {
 }
 
 impl Json {
-    pub(super) fn parse(text: &str) -> Result<Self, String> {
+    pub(crate) fn parse(text: &str) -> Result<Self, String> {
         // Un BOM UTF-8 inicial no forma parte del JSON; se consume una sola vez
         // para que un archivo guardado por Notepad cargue como válido. El BOM
         // nunca se reemite: la siguiente escritura sale sin él.

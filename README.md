@@ -51,6 +51,10 @@
 - **HDR support on Windows**: every capture mode, scrolling included, keeps the colors you see on an HDR monitor and saves a regular PNG that looks right anywhere. For region, window, monitor and desktop captures you can also keep a lossless HDR original (`.jxr`) when something is brighter or more colorful than SDR allows: turn it on in **Settings → General**.
 - **Local history**: go back to earlier captures and choose how long and how much space to keep. Everything stays on your computer.
 
+## What additional changes in this fork
+
+- **Warm Moon theme**: Settings → General → Theme adds **Warm Moon**, which reads the live palette and opacity from `~/.local/state/warm-moon/state.json` (`$XDG_STATE_HOME/warm-moon/state.json`). Palette changes made in Warm Moon Settings reach the panel, settings, gallery, session HUD, floating notice and pinned captures while the theme is active; Capturador windows stay opaque by design. The stable preference code is `warm_moon`.
+
 ## My PC, My Software
 
 <p align="center"><a href="https://mypcmysoftware.com/en/"><img src="docs/assets/mypc-suite.webp" width="100%" alt="My PC My Software: a vintage computer typing 4 8 15 16 23 42 on its screen"></a></p>

@@ -10,6 +10,9 @@ use std::{
 };
 
 impl State {
+    /// Decisión única de tema del panel; la pintura usa `palette_for`, que
+    /// comparte el mismo criterio. Se conserva para pruebas y contrato.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn is_dark(&self, system_dark: bool) -> bool {
         settings::resolve_theme_for(self.preferences.theme, system_dark).dark()
     }

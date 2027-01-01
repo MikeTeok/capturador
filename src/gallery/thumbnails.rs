@@ -12,6 +12,7 @@ use std::{
 use rune::{ImageCache, Tx, Waker};
 
 use super::{Gallery, Item};
+use crate::preferences::Theme;
 
 /// Máximo borde rasterizado que se pide a Rune por miniatura, en píxeles.
 pub const THUMB_MAX_PX: u32 = 224;
@@ -312,6 +313,11 @@ pub fn poll(s: &mut Gallery, _seconds: f64, tx: &mut Tx) -> bool {
     let mut changed = s.set_window_visible(tx.window_visible());
     let scale = s.thumbnail_scale;
     changed |= s.sync_thumbnails(scale);
+    if s.theme == Theme::WarmMoon {
+        tx.wake_after(std::time::Duration::from_millis(500));
+        let generation = crate::warm_moon::refresh();
+        changed |= s.apply_theme_generation(generation);
+    }
     changed
 }
 

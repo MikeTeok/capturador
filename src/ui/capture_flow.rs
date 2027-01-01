@@ -270,6 +270,7 @@ impl State {
         .into();
         crate::platform::capture::keep_hdr_original(self.preferences.keep_hdr_original);
         let store = self.store.clone();
+        let theme = self.preferences.theme;
         let restore_after_capture = visibility.clone();
         let restore_on_panic = visibility.clone();
         let worker = thread::Builder::new()
@@ -283,7 +284,7 @@ impl State {
                     // captura no puede verlas y no hace falta otra espera.
                     #[cfg(target_os = "linux")]
                     let result = if mode == CaptureMode::Region {
-                        super::scroll::region(&handle)
+                        super::scroll::region(&handle, theme)
                     } else {
                         capture(mode)
                     };
