@@ -9,7 +9,7 @@
 
 use std::{
     os::unix::ffi::OsStrExt,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     time::Duration,
 };
@@ -36,12 +36,42 @@ pub fn open_in_default_app(path: &Path) -> Result<(), String> {
     launch("xdg-open", path)
 }
 
-/// Muestra `path` seleccionado en el gestor de archivos del escritorio.
+/// Ruta a Cajonera: primero `~/.local/bin/cajonera`, luego el `PATH`.
+fn cajonera_binary() -> Option<PathBuf> {
+    if let Some(home) = std::env::var_os("HOME").filter(|home| !home.is_empty()) {
+        let local = PathBuf::from(home).join(".local/bin/cajonera");
+        if local.is_file() {
+            return Some(local);
+        }
+    }
+    if let Some(path) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path) {
+            let candidate = dir.join("cajonera");
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+/// Muestra `path` en su carpeta.
 ///
-/// Pide `ShowItems` a `org.freedesktop.FileManager1`. Si el escritorio no
-/// ofrece ese servicio, abre la carpeta padre con `xdg-open` para no dejar la
-/// acción sin respuesta.
+/// En este escritorio el gestor de archivos es Cajonera: si está instalada se
+/// abre la carpeta padre con ella. Si no se encuentra, se intenta
+/// `org.freedesktop.FileManager1` para seleccionar el archivo y, por último,
+/// `xdg-open` sobre la carpeta padre.
 pub fn show_in_folder(path: &Path) -> Result<(), String> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| format!("The path has no parent folder: {}", path.display()))?;
+    if let Some(cajonera) = cajonera_binary() {
+        if let Err(error) = launch_path(&cajonera, parent) {
+            eprintln!("capturador: could not launch Cajonera ({error}); trying FileManager1");
+        } else {
+            return Ok(());
+        }
+    }
     let uri = file_uri(path)?;
     let selected = async_io::block_on(futures_lite::future::or(show_items(&uri), async {
         async_io::Timer::after(Duration::from_secs(2)).await;
@@ -53,9 +83,6 @@ pub fn show_in_folder(path: &Path) -> Result<(), String> {
             eprintln!(
                 "capturador: show in folder without FileManager1 ({detail}); opening parent folder"
             );
-            let parent = path
-                .parent()
-                .ok_or_else(|| format!("The path has no parent folder: {detail}"))?;
             launch("xdg-open", parent)
         }
     }
@@ -104,6 +131,21 @@ fn launch(program: &str, path: &Path) -> Result<(), String> {
         .stderr(Stdio::null())
         .spawn()
         .map_err(|error| launch_error(program, &error))?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
+fn launch_path(program: &Path, path: &Path) -> Result<(), String> {
+    let name = program.display().to_string();
+    let mut child = Command::new(program)
+        .arg(path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| launch_error(&name, &error))?;
     std::thread::spawn(move || {
         let _ = child.wait();
     });
