@@ -53,7 +53,7 @@
 
 ## Qué añade esta bifurcación
 
-- **Tema Warm Moon**: Ajustes → General → Tema añade **Warm Moon**, que lee la paleta viva y la opacidad de `~/.local/state/warm-moon/state.json` (`$XDG_STATE_HOME/warm-moon/state.json`). Los cambios de paleta hechos en Ajustes de Warm Moon llegan al panel, Ajustes, galería, indicador de sesión, aviso flotante y capturas fijadas mientras el tema está activo; las ventanas de Capturador siguen siendo opacas por diseño. El código estable guardado es `warm_moon`.
+- **El tema Sistema sigue a Warm Moon**: **Sistema** (predeterminado, código estable `system`) lee la paleta viva y la opacidad compartida de `~/.local/state/warm-moon/state.json` (`$XDG_STATE_HOME/warm-moon/state.json`), igual que Cajonera. Los cambios de paleta y opacidad hechos en Ajustes de Warm Moon llegan en caliente al panel, Ajustes, galería, indicador de sesión, aviso flotante y capturas fijadas sin reiniciar. La opacidad se aplica como transparencia de ventana (60 significa alfa 0.60); Claro y Oscuro siguen siendo alternativas opacas explícitas. Un `warm_moon` guardado de la versión anterior se carga como `system`. También se traducen al inglés textos fijos en español y los nombres de teclas de los atajos.
 
 ## My PC, My Software
 

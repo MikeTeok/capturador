@@ -469,27 +469,32 @@ fn handle_runtime_settings_action(
         settings::SettingsAction::SetStartup(enabled) => {
             let enabled = *enabled;
             panel_handle.update(move |s, _| {
+                let lang = s.preferences.language;
                 s.message = match crate::startup::set_enabled(enabled) {
                     Ok(true) => {
                         if cfg!(target_os = "linux") {
-                            "Inicio al iniciar sesión activado (autostart XDG).".to_owned()
+                            crate::i18n::tr(lang, "message.startup_enabled").to_string()
                         } else {
-                            "Inicio con Windows activado para este usuario (HKCU\\...\\Run)."
-                                .to_owned()
+                            crate::i18n::tr(lang, "message.startup_enabled_windows").to_string()
                         }
                     }
                     Ok(false) => {
                         if cfg!(target_os = "linux") {
-                            "Inicio al iniciar sesión desactivado.".to_owned()
+                            crate::i18n::tr(lang, "message.startup_disabled").to_string()
                         } else {
-                            "Inicio con Windows desactivado para este usuario.".to_owned()
+                            crate::i18n::tr(lang, "message.startup_disabled_windows").to_string()
                         }
                     }
                     Err(error) => {
+                        let error = error.to_string();
                         if cfg!(target_os = "linux") {
-                            format!("No se pudo cambiar el inicio al iniciar sesión: {error}")
+                            crate::i18n::trf(lang, "message.startup_failed", &[("error", &error)])
                         } else {
-                            format!("No se pudo cambiar el inicio con Windows: {error}")
+                            crate::i18n::trf(
+                                lang,
+                                "message.startup_failed_windows",
+                                &[("error", &error)],
+                            )
                         }
                     }
                 };

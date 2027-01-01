@@ -226,7 +226,10 @@ pub(super) fn printscreen_card(s: &Settings, state: &SettingsViewState) -> Card 
                 IconRef::Info,
                 "Atajo ocupado",
             )
-            .static_value(s.preferences().hotkeys.capture.clone()),
+            .static_value(crate::hotkeys::display_chord(
+                &s.preferences().hotkeys.capture,
+                state.lang == crate::settings_texts::Lang::Es,
+            )),
         );
     }
 

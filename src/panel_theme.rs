@@ -102,10 +102,15 @@ pub struct Palette {
     /// Ya no rellena la ventana: se conserva para las capas que atenúan su
     /// contenido y para documentar el tinte original.
     pub window_tint: Color,
-    /// Fondo de ventana **recto y opaco**, igual a la superficie de la tarjeta:
-    /// `window_tint` compuesto sobre el `bg` del tema (oscuro ≈ #111318, claro
-    /// ≈ #FCFBF8). Raíz y tarjeta comparten este token para no dejar costura.
+    /// Fondo de ventana opaco de referencia: `window_tint` compuesto sobre el
+    /// `bg` del tema (oscuro ≈ #111318, claro ≈ #FCFBF8). Se usa para
+    /// contraste y capas que deben quedar sólidas.
     pub window_opaque: Color,
+    /// Relleno real de la superficie de ventana/tarjeta. En los temas claros y
+    /// oscuros es opaco; en Sistema (Warm Moon) lleva el alfa de la opacidad
+    /// compartida de Warm Moon para que la ventana transparente deje ver el
+    /// escritorio.
+    pub window_fill: Color,
     /// Superficie elevada opaca (tarjetas internas, campos, barras).
     pub surface: Color,
     /// Superficie opaca de tarjeta dentro de la ventana: un punto por encima
@@ -162,7 +167,7 @@ impl Palette {
     pub fn look(&self) -> rune_settings::Look {
         rune_settings::Look {
             family: rune::Family::Sans,
-            background: self.window_opaque,
+            background: self.window_fill,
             surface: self.card_fill,
             text: self.text,
             muted: self.text_secondary,
@@ -197,16 +202,15 @@ pub fn palette(dark: bool) -> Palette {
 
 /// Paleta que corresponde al tema elegido en Preferencias.
 ///
-/// `System` sigue el valor del sistema que ya resolvió Rune; `WarmMoon` usa la
-/// instantánea viva de [`crate::warm_moon`] (actualizada por el anfitrión al
-/// leer el estado de Warm Moon). El resto de temas conserva las paletas
-/// propias de Capturador.
-pub fn palette_for(theme: crate::preferences::Theme, system_dark: bool) -> Palette {
+/// `System` usa la instantánea viva de [`crate::warm_moon`] (actualizada por el
+/// anfitrión al leer el estado de Warm Moon); los temas explícitos conservan
+/// las paletas propias de Capturador. `system_dark` se mantiene en la firma
+/// como contrato compartido con las vistas y ya no decide el tema Sistema.
+pub fn palette_for(theme: crate::preferences::Theme, _system_dark: bool) -> Palette {
     match theme {
         crate::preferences::Theme::Dark => palette(true),
         crate::preferences::Theme::Light => palette(false),
-        crate::preferences::Theme::System => palette(system_dark),
-        crate::preferences::Theme::WarmMoon => crate::warm_moon::current_palette(),
+        crate::preferences::Theme::System => crate::warm_moon::current_palette(),
     }
 }
 
@@ -217,11 +221,13 @@ fn dark_palette() -> Palette {
     let surface = rgb8(30, 34, 44);
     let text = rgb8(236, 238, 244);
     let accent = rgb8(255, 104, 104);
+    let window_opaque = over(window_tint, rgb8(17, 19, 24));
     Palette {
         dark: true,
         window_tint,
         // `bg` del tema oscuro (#111318); el tinte es casi el mismo color.
-        window_opaque: over(window_tint, rgb8(17, 19, 24)),
+        window_opaque,
+        window_fill: window_opaque,
         surface,
         card_fill: rgb8(36, 40, 50),
         surface_hover: rgb8(39, 44, 56),
@@ -254,11 +260,13 @@ fn light_palette() -> Palette {
     let surface = rgb8(247, 246, 242);
     let text = rgb8(26, 27, 32);
     let accent = rgb8(190, 32, 53);
+    let window_opaque = over(window_tint, rgb8(252, 251, 248));
     Palette {
         dark: false,
         window_tint,
         // `bg` del tema claro (#FCFBF8), idéntico al RGB del tinte.
-        window_opaque: over(window_tint, rgb8(252, 251, 248)),
+        window_opaque,
+        window_fill: window_opaque,
         surface,
         card_fill: rgb8(250, 249, 245),
         surface_hover: rgb8(239, 238, 234),
@@ -803,19 +811,11 @@ mod tests {
             assert_eq!(palette_for(Theme::Light, system_dark), palette(false));
             assert_eq!(
                 palette_for(Theme::System, system_dark),
-                palette(system_dark)
+                crate::warm_moon::current_palette()
             );
         }
-        let warm = palette_for(Theme::WarmMoon, false);
-        assert_ne!(
-            warm,
-            palette(true),
-            "Warm Moon no reutiliza la paleta oscura"
-        );
-        assert_ne!(
-            warm,
-            palette(false),
-            "Warm Moon no reutiliza la paleta clara"
-        );
+        let warm = palette_for(Theme::System, false);
+        assert_ne!(warm, palette(true), "Sistema no reutiliza la paleta oscura");
+        assert_ne!(warm, palette(false), "Sistema no reutiliza la paleta clara");
     }
 }

@@ -40,13 +40,14 @@ pub const HUD_SIZE: (f32, f32) = (334.0, 68.0);
 /// only metadata/paths in memory.
 pub const PANEL_THUMB_CACHE_LIMIT: usize = 8;
 
-/// Portable options of the panel window (WIN-01): recta, opaca y sin marco,
-/// siempre encima y con el mínimo que deja respirar al modo compacto.
+/// Portable options of the panel window: sin marco, siempre encima y con el
+/// mínimo que deja respirar al modo compacto.
 ///
-/// `transparent: false` y ninguna `undecorated_shadow`: el redondeo lo dibuja
-/// el borde de la tarjeta de `panel_view` y la silueta nativa se recorta con
-/// `platform::round_window` al mismo radio. Vive en una función para que la
-/// prueba global y la creación real no puedan divergir.
+/// `transparent: true` deja que la tarjeta de `panel_view` pinte su alfa de
+/// Warm Moon y que las esquinas redondeadas muestren el escritorio; la
+/// silueta nativa se recorta con `platform::round_window` al mismo radio.
+/// Vive en una función para que la prueba global y la creación real no puedan
+/// divergir.
 ///
 /// Con `start_hidden` el panel nace con `visible: false`: en Windows y X11 se
 /// crea oculto y en Wayland se difiere hasta el primer `show()` desde la
@@ -55,7 +56,7 @@ pub const PANEL_THUMB_CACHE_LIMIT: usize = 8;
 pub fn panel_window_options(start_hidden: bool) -> WindowOptions {
     let mut options = WindowOptions::default();
     options.borderless = true;
-    options.transparent = false;
+    options.transparent = true;
     options.always_on_top = true;
     options.resizable = false;
     options.visible = !start_hidden;
@@ -74,12 +75,12 @@ pub fn panel_windows_options() -> WindowsWindowOptions {
         .exclude_from_capture(std::env::var_os("CAPTURADOR_DEMO").is_none())
 }
 
-/// Portable options of the session indicator (WIN-01): the same opaque
-/// treatment as the panel, fixed at [`HUD_SIZE`] and hidden at birth.
+/// Portable options of the session indicator: transparent like the panel so
+/// its card can use the Warm Moon alpha, fixed at [`HUD_SIZE`] and hidden at birth.
 pub fn hud_window_options() -> WindowOptions {
     let mut options = WindowOptions::default();
     options.borderless = true;
-    options.transparent = false;
+    options.transparent = true;
     options.always_on_top = true;
     options.resizable = false;
     options.visible = false;

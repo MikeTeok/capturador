@@ -523,10 +523,12 @@ mod tests {
         assert!(settings.pending().is_none());
         assert!(settings.capturing().is_none());
         assert!(settings.conflicts().is_empty());
-        assert!(
-            !settings.is_dark(false) && settings.is_dark(true),
-            "system sigue al sistema inyectado"
+        assert_eq!(
+            settings.is_dark(false),
+            crate::warm_moon::is_dark(),
+            "system sigue la paleta viva de Warm Moon"
         );
+        assert_eq!(settings.is_dark(true), crate::warm_moon::is_dark());
         assert!(settings.preferences().history_retention.is_disabled());
         assert!(!settings.preferences().auto_hide_panel);
         assert!(settings.preferences().capture_sound);

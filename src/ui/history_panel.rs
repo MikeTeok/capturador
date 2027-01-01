@@ -155,7 +155,13 @@ impl State {
                 }
                 self.history_preview = None;
             }
-            Err(error) => self.history_notice = format!("Historial: {error}"),
+            Err(error) => {
+                self.history_notice = crate::i18n::trf(
+                    self.preferences.language,
+                    "message.history_error",
+                    &[("error", &error.to_string())],
+                )
+            }
         }
         true
     }
@@ -192,7 +198,11 @@ impl State {
             }
             Err(error) => {
                 self.history_preview = None;
-                self.history_notice = format!("Historial: {error}");
+                self.history_notice = crate::i18n::trf(
+                    self.preferences.language,
+                    "message.history_error",
+                    &[("error", &error.to_string())],
+                );
             }
         }
         true
@@ -329,7 +339,13 @@ impl State {
                                     s.publish(crate::clipboard::sequence());
                                 }
                             }
-                            Err(error) => s.history_notice = format!("Historial: {error}"),
+                            Err(error) => {
+                                s.history_notice = crate::i18n::trf(
+                                    s.preferences.language,
+                                    "message.history_error",
+                                    &[("error", &error.to_string())],
+                                )
+                            }
                         }
                         s.sync_settings_status();
                     });
@@ -502,7 +518,13 @@ impl State {
                                 s.history_entries = entries;
                                 s.history_selected.clear();
                             }
-                            Err(error) => s.history_notice = format!("Historial: {error}"),
+                            Err(error) => {
+                                s.history_notice = crate::i18n::trf(
+                                    s.preferences.language,
+                                    "message.history_error",
+                                    &[("error", &error.to_string())],
+                                )
+                            }
                         }
                         s.sync_settings_status();
                     });

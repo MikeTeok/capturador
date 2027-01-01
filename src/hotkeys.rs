@@ -74,8 +74,8 @@ pub use model::{
 };
 #[allow(unused_imports)]
 pub use parse::{
-    canonical_chord, is_local_save, is_valid, parse, translate_chord, translate_part,
-    validate_global,
+    canonical_chord, display_chord, display_part, is_local_save, is_valid, parse, translate_chord,
+    translate_part, validate_global,
 };
 #[allow(unused_imports)]
 pub use plan::{

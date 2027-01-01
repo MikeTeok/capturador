@@ -67,14 +67,16 @@ bandeja del sistema y se reabre desde allí o con su atajo. Se guarda como
 `auto_hide_panel` y está apagado por defecto.
 
 ### Tema
-`system` (predeterminado), `light`, `dark` o `warm_moon`. Se guarda el código
-estable, no el color resuelto: «sistema» se resuelve en cada arranque
-consultando el tema de Windows, así que cambiar el tema del sistema se refleja
-sin tocar Capturador. **Warm Moon** lee la paleta viva y la opacidad de
-`~/.local/state/warm-moon/state.json` (`$XDG_STATE_HOME/warm-moon/state.json`)
-y se actualiza en caliente mientras ese tema está activo; sus ventanas siguen
-siendo opacas por diseño. Un valor ya guardado no se migra. Revertir: elige
-«Sistema», «Claro», «Oscuro» o «Warm Moon».
+`system` (predeterminado), `light` o `dark`. Se guarda el código estable, no el
+color resuelto. En esta bifurcación **Sistema** sigue la paleta viva y la
+opacidad compartida de Warm Moon
+(`~/.local/state/warm-moon/state.json`, o `$XDG_STATE_HOME/warm-moon/state.json`):
+los cambios de color y opacidad hechos en Ajustes de Warm Moon se aplican en
+caliente a las ventanas de Capturador. La opacidad de Warm Moon (60 = alfa
+0.60) se aplica como transparencia real de las ventanas; las esquinas
+redondeadas quedan limpias. «Claro» y «Oscuro» son alternativas explícitas y
+opacas. Un valor `warm_moon` guardado por una versión anterior se carga como
+`system`.
 
 ### Sonido al capturar
 Interruptor **activado por defecto**. Reproduce un aviso sonoro breve solo

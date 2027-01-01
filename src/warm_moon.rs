@@ -91,15 +91,16 @@ impl WarmMoonColors {
     /// Convierte los roles de Warm Moon en los tokens del panel de Capturador.
     ///
     /// `opacity` es la opacidad compartida de Warm Moon en porcentaje (60
-    /// significa alfa 0.60). Las ventanas de Capturador siguen siendo opacas
-    /// por diseño; la opacidad solo alimenta `window_tint`, que conserva la
-    /// intención visual del tema.
+    /// significa alfa 0.60). Alimenta `window_tint` y `window_fill`: las
+    /// ventanas transparentes de Capturador pintan su superficie con ese alfa
+    /// y dejan ver el escritorio. `window_opaque` conserva el `base` sólido
+    /// para contraste y capas interiores.
     pub fn to_palette(self, opacity: Option<f32>) -> Palette {
         let dark = luminance(self.base) < 0.4;
         let tint_alpha = opacity
             .filter(|value| value.is_finite())
             .map(|value| value.clamp(0.0, 100.0) / 100.0)
-            .unwrap_or(0.925);
+            .unwrap_or(0.60);
         let window_tint = Color {
             a: tint_alpha,
             ..self.base
@@ -115,6 +116,7 @@ impl WarmMoonColors {
             // El tinte de Warm Moon es el propio `base`: compuesto sobre sí
             // mismo sigue dando `base` opaco.
             window_opaque: self.base,
+            window_fill: window_tint,
             surface,
             card_fill: panel_theme::mix(surface, border, 0.08),
             surface_hover: panel_theme::mix(surface, border, 0.30),
@@ -369,6 +371,8 @@ mod tests {
         assert_eq!(palette.success, hex_color("#33ccff"));
         assert_eq!(state.opacity, Some(60.0));
         assert!((palette.window_tint.a - 0.60).abs() < 1e-6);
+        assert_eq!(palette.window_fill, palette.window_tint);
+        assert_eq!(palette.window_opaque.a, 1.0);
     }
 
     #[test]

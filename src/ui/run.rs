@@ -187,15 +187,28 @@ pub fn run() {
                     ui.update(move |s, tx| s.apply_pin_action(path, command, tx));
                     return;
                 }
-                let text = match &event {
-                    pin_runtime::PinEvent::Failed { error, .. } => {
-                        format!("No se pudo fijar la captura: {error}")
-                    }
-                    pin_runtime::PinEvent::Opened { .. } => "Captura fijada en pantalla.".into(),
-                    pin_runtime::PinEvent::Closed { .. } => "Captura desfijada.".into(),
+                let failure = match &event {
+                    pin_runtime::PinEvent::Failed { error, .. } => Some(error.clone()),
+                    _ => None,
+                };
+                let kind = match &event {
+                    pin_runtime::PinEvent::Failed { .. } => 0,
+                    pin_runtime::PinEvent::Opened { .. } => 1,
+                    pin_runtime::PinEvent::Closed { .. } => 2,
                     pin_runtime::PinEvent::Action { .. } => return,
                 };
-                ui.update(move |s, _| s.message = text);
+                ui.update(move |s, _| {
+                    let lang = s.preferences.language;
+                    s.message = match kind {
+                        0 => crate::i18n::trf(
+                            lang,
+                            "message.pin_failed",
+                            &[("error", failure.as_deref().unwrap_or(""))],
+                        ),
+                        1 => crate::i18n::tr(lang, "message.pin_opened").to_string(),
+                        _ => crate::i18n::tr(lang, "message.pin_closed").to_string(),
+                    };
+                });
             })
         });
 
@@ -362,6 +375,7 @@ pub fn run() {
                     {
                         let mut options = WindowOptions::default();
                         options.visible = false;
+                        options.transparent = true;
                         options.min_size = Some((640.0, 480.0));
                         options
                     }

@@ -31,14 +31,15 @@ pub const WINDOW_MIN_SIZE: (f32, f32) = WINDOW_SIZE;
 /// Columnas de tarjeta que muestra el tamaño inicial; el ancho se deriva de ellas.
 const WINDOW_COLUMNS: usize = 3;
 
-/// Opciones portables de la ventana de la galería (WIN-01): opaca, sin marco,
-/// siempre encima y oculta al nacer. `ui.rs` la crea con estas opciones, fija
-/// el cliente exacto a [`WINDOW_SIZE`] y recorta su silueta a la curva de la
-/// tarjeta (`platform::round_window`).
+/// Opciones portables de la ventana de la galería: transparente para que la
+/// tarjeta use el alfa de Warm Moon, sin marco, siempre encima y oculta al
+/// nacer. `ui.rs` la crea con estas opciones, fija el cliente exacto a
+/// [`WINDOW_SIZE`] y recorta su silueta a la curva de la tarjeta
+/// (`platform::round_window`).
 pub fn window_options() -> WindowOptions {
     let mut options = WindowOptions::default();
     options.borderless = true;
-    options.transparent = false;
+    options.transparent = true;
     options.always_on_top = true;
     options.resizable = false;
     options.visible = false;

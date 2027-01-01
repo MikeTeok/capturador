@@ -378,8 +378,8 @@ fn theme_preference_resolves_dark_light_and_system() {
     state.preferences.theme = Theme::Light;
     assert!(!state.is_dark(true));
     state.preferences.theme = Theme::System;
-    assert!(state.is_dark(true));
-    assert!(!state.is_dark(false));
+    assert_eq!(state.is_dark(true), crate::warm_moon::is_dark());
+    assert_eq!(state.is_dark(false), crate::warm_moon::is_dark());
 }
 
 /// El contenido del panel (is_dark) y el marco que aplica sync_hud
@@ -589,12 +589,11 @@ fn test_item(id: u64) -> crate::batch::Capture {
     }
 }
 
-/// WIN-01: el panel, el HUD y la galería siguen opacos y sin sombra nativa.
-/// El aviso es la excepción deliberada: es translúcido para que el hueco
-/// entre tarjetas enseñe el escritorio en vez de un bloque común. El pin
-/// tiene su propia opacidad ajustable y no se prueba aquí.
+/// Panel, HUD, galería y aviso son ventanas transparentes para que sus
+/// tarjetas puedan usar el alfa de la opacidad compartida de Warm Moon y
+/// enseñar el escritorio en las esquinas redondeadas.
 #[test]
-fn only_the_toast_window_is_transparent() {
+fn own_windows_are_transparent_and_without_native_shadow() {
     let windows = [
         (
             "panel",
@@ -609,7 +608,7 @@ fn only_the_toast_window_is_transparent() {
         ),
     ];
     for (name, options, native) in windows {
-        assert!(!options.transparent, "{name} no debe ser transparente");
+        assert!(options.transparent, "{name} debe ser transparente");
         let debug = format!("{native:?}");
         assert!(
             debug.contains("undecorated_shadow: None"),
@@ -619,7 +618,7 @@ fn only_the_toast_window_is_transparent() {
     let toast_options = toast::window_options();
     assert!(
         toast_options.transparent,
-        "el aviso sí es translúcido: tarjetas sueltas sobre el escritorio"
+        "el aviso es translúcido: tarjetas sueltas sobre el escritorio"
     );
     assert!(
         format!("{:?}", toast::windows_options()).contains("undecorated_shadow: None"),
@@ -2115,10 +2114,10 @@ fn hotkey_specs_follow_the_loaded_preferences() {
     assert_eq!(specs[1].1, "alt+f10");
     assert_eq!(specs[2].0, ShortcutAction::Finish);
     assert_eq!(specs[2].1, "alt+f11");
-    assert_eq!(state.session_shortcut_label(), "alt+f10");
+    assert_eq!(state.session_shortcut_label(), "Alt+F10");
     // Con sesión activa se anuncia el atajo que la finaliza.
     state.batch.toggle_session();
-    assert_eq!(state.session_shortcut_label(), "alt+f11");
+    assert_eq!(state.session_shortcut_label(), "Alt+F11");
 }
 
 /// `hotkey_field_index` y `hotkey_values` no pueden desalinearse: el plan

@@ -36,7 +36,7 @@ pub(super) fn icon_button(
         .fill(if active {
             palette.surface_active
         } else if caption.is_empty() {
-            palette.window_opaque
+            rune::Color::TRANSPARENT
         } else {
             palette.surface
         })

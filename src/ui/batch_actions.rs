@@ -207,10 +207,11 @@ impl State {
             self.batch.selected_paths(&ids)
         };
         if paths.len() < 2 {
+            let error = crate::i18n::tr(self.preferences.language, "message.combine_need_two");
             self.message = crate::i18n::trf(
                 self.preferences.language,
                 "message.combine_failed",
-                &[("error", "hacen falta al menos 2 capturas")],
+                &[("error", error)],
             );
             return;
         }

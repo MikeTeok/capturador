@@ -14,7 +14,7 @@ impl State {
             return;
         }
         if self.batch.count() == 0 {
-            self.message = crate::hotkeys::NO_CAPTURES_NOTICE.into();
+            self.message = crate::i18n::tr(self.preferences.language, "message.no_captures").into();
             return;
         }
         let paths = self.batch.paths();
@@ -68,17 +68,18 @@ impl State {
         let Some(op) = self.begin_op() else {
             return;
         };
+        let language = self.preferences.language;
         let single = Self::save_dialog_is_file(paths.len());
         let options = FileDialogOptions {
             title: if single {
-                "Guardar captura PNG".into()
+                crate::i18n::tr(language, "save.title.single").into()
             } else {
-                "Elegir destino del lote".into()
+                crate::i18n::tr(language, "save.title.batch").into()
             },
             file_name: if single { suggested_name } else { None },
             ..FileDialogOptions::default()
         }
-        .filter("Imagen PNG", &["png"])
+        .filter(crate::i18n::tr(language, "save.filter.png"), &["png"])
         .add_to_recent(false);
         let answer = move |s: &mut Self, reply: rune::FileDialogResult, _: &mut Tx| match reply {
             Ok(Some(target)) => {
@@ -90,11 +91,23 @@ impl State {
                             // Se suelta al final del worker, también en error o pánico.
                             let _busy = op;
                             let result = if single {
-                                batch::save_one(&paths[0], &target)
-                                    .map(|p| format!("Guardada: {}", p.display()))
+                                batch::save_one(&paths[0], &target).map(|p| {
+                                    crate::i18n::trf(
+                                        language,
+                                        "message.saved_one",
+                                        &[("path", &p.display().to_string())],
+                                    )
+                                })
                             } else {
                                 batch::save_many(&paths, &target).map(|saved| {
-                                    format!("Guardados {} PNG en {}", saved.len(), target.display())
+                                    crate::i18n::trf(
+                                        language,
+                                        "message.saved_batch",
+                                        &[
+                                            ("count", &saved.len().to_string()),
+                                            ("target", &target.display().to_string()),
+                                        ],
+                                    )
                                 })
                             };
                             handle.update(move |s, _| {
@@ -119,7 +132,8 @@ impl State {
             }
             Ok(None) => {
                 s.finish_op(op);
-                s.message = "Guardado cancelado.".into();
+                s.message =
+                    crate::i18n::tr(s.preferences.language, "message.save_cancelled").into();
             }
             Err(e) => {
                 s.finish_op(op);

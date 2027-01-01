@@ -125,23 +125,32 @@ fn light_and_dark_panel_paint_differently() {
     }
 }
 
-/// Sistema sigue al valor que ya resolvió Rune (incluido `--theme`) para el
-/// contenido del panel, igual que el tema explícito correspondiente.
+/// Sistema sigue la paleta viva de Warm Moon y no el valor del SO, mientras
+/// que Claro y Oscuro mantienen sus paletas propias.
 #[test]
-fn system_theme_paints_like_the_matching_explicit_theme() {
+fn system_theme_follows_warm_moon_not_the_os_value() {
     use crate::preferences::Theme;
+    let warm_false = fills_of(Theme::System, false);
+    let warm_true = fills_of(Theme::System, true);
+    assert_eq!(warm_false, warm_true, "Sistema no debe mirar el SO");
     for system_dark in [false, true] {
-        let explicit = if system_dark {
-            Theme::Dark
-        } else {
-            Theme::Light
-        };
-        assert_eq!(
+        assert_ne!(
             fills_of(Theme::System, system_dark),
-            fills_of(explicit, system_dark),
-            "Sistema no usa la paleta de {explicit:?} con system_dark={system_dark}"
+            fills_of(Theme::Light, system_dark)
+        );
+        assert_ne!(
+            fills_of(Theme::System, system_dark),
+            fills_of(Theme::Dark, system_dark)
         );
     }
+    assert_eq!(
+        warm_false
+            .iter()
+            .find(|(path, _)| path.ends_with("panel-card"))
+            .map(|(_, fill)| *fill),
+        Some(crate::warm_moon::current_palette().window_fill),
+        "la tarjeta debe pintar el relleno vivo de Warm Moon"
+    );
 }
 
 #[test]
@@ -296,8 +305,14 @@ fn client_equals_surface_at_every_scale() {
             card.rect
         );
         assert_eq!(
-            card.fill, root.fill,
-            "costura de color entre raíz y tarjeta a escala {scale}"
+            root.fill,
+            rune::Color::TRANSPARENT,
+            "la raíz deja ver la tarjeta y el escritorio a escala {scale}"
+        );
+        assert_eq!(
+            card.fill,
+            crate::warm_moon::current_palette().window_fill,
+            "la tarjeta pinta el relleno vivo de Warm Moon a escala {scale}"
         );
         assert!(
             (card.radius - 12.0).abs() < 0.01,

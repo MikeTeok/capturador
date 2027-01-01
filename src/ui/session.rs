@@ -332,11 +332,15 @@ impl State {
     /// Atajo que se anuncia junto al indicador de sesión: con la sesión activa
     /// es el de finalizarla (el que ya no alterna es el de inicio/captura).
     pub fn session_shortcut_label(&self) -> String {
-        if self.batch.in_session() {
-            self.preferences.hotkeys.session_finish.clone()
+        let raw = if self.batch.in_session() {
+            &self.preferences.hotkeys.session_finish
         } else {
-            self.preferences.hotkeys.session_toggle.clone()
-        }
+            &self.preferences.hotkeys.session_toggle
+        };
+        crate::hotkeys::display_chord(
+            raw,
+            matches!(self.preferences.language, crate::preferences::Language::Es),
+        )
     }
     /// Interruptor explícito de sesión (bandeja y botón del panel): inicia la
     /// sesión o la finaliza. El atajo global de sesión ya no pasa por aquí:
@@ -428,7 +432,7 @@ pub fn hud(s: &Hud, cx: &mut Cx<Hud>) -> El {
         .h_full()
         .radius(HUD_WINDOW_RADIUS)
         .clip_rounded(HUD_WINDOW_RADIUS)
-        .fill(palette.window_opaque)
+        .fill(rune::Color::TRANSPARENT)
         .child(
             col()
                 .key("hud-card")
@@ -437,7 +441,7 @@ pub fn hud(s: &Hud, cx: &mut Cx<Hud>) -> El {
                 .padding(10.0)
                 .gap(3.0)
                 .radius(14.0)
-                .fill(palette.window_opaque)
+                .fill(palette.window_fill)
                 .border(1.0, palette.border)
                 .child(
                     row()
@@ -685,8 +689,14 @@ mod tests {
         assert!(indicator.find("session-finish").is_some());
 
         let system = Hud::default().with_theme(crate::preferences::Theme::System);
-        assert!(crate::settings::theme_is_dark(system.theme, true));
-        assert!(!crate::settings::theme_is_dark(system.theme, false));
+        assert_eq!(
+            crate::settings::theme_is_dark(system.theme, true),
+            crate::warm_moon::is_dark()
+        );
+        assert_eq!(
+            crate::settings::theme_is_dark(system.theme, false),
+            crate::warm_moon::is_dark()
+        );
     }
 
     /// El HUD en sesión ofrece un único control claro de fin: botón accesible
@@ -815,8 +825,14 @@ mod tests {
                     card.rect
                 );
                 assert_eq!(
-                    card.fill, root.fill,
-                    "costura de color en el HUD dark={system_dark} escala {scale}"
+                    root.fill,
+                    rune::Color::TRANSPARENT,
+                    "la raíz del HUD deja ver la tarjeta y el escritorio"
+                );
+                assert_eq!(
+                    card.fill,
+                    crate::panel_theme::palette(true).window_fill,
+                    "la tarjeta del HUD pinta el relleno de su tema oscuro dark={system_dark} escala {scale}"
                 );
                 assert!(
                     (card.radius - 14.0).abs() < 0.01,

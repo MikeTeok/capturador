@@ -53,7 +53,7 @@
 
 ## What additional changes in this fork
 
-- **Warm Moon theme**: Settings → General → Theme adds **Warm Moon**, which reads the live palette and opacity from `~/.local/state/warm-moon/state.json` (`$XDG_STATE_HOME/warm-moon/state.json`). Palette changes made in Warm Moon Settings reach the panel, settings, gallery, session HUD, floating notice and pinned captures while the theme is active; Capturador windows stay opaque by design. The stable preference code is `warm_moon`.
+- **System theme follows Warm Moon**: **System** (the default, stable code `system`) reads the live palette and shared opacity from `~/.local/state/warm-moon/state.json` (`$XDG_STATE_HOME/warm-moon/state.json`), like Cajonera. Palette and opacity changes made in Warm Moon Settings reach the panel, Settings, gallery, session HUD, toast and pinned captures live without restarting. The opacity is applied as window transparency (60 means alpha 0.60); Light and Dark remain explicit opaque alternatives. Legacy saved `warm_moon` loads as `system`. Remaining hardcoded Spanish UI strings and shortcut key names are localized to English too.
 
 ## My PC, My Software
 

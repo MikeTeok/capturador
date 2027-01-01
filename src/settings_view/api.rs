@@ -150,7 +150,7 @@ impl SettingsView {
         let mut root = el()
             .w_full()
             .h_full()
-            .fill(palette.surface)
+            .fill(palette.window_fill)
             .motion(motion::SNAP)
             .child(
                 row()

@@ -313,7 +313,7 @@ pub fn poll(s: &mut Gallery, _seconds: f64, tx: &mut Tx) -> bool {
     let mut changed = s.set_window_visible(tx.window_visible());
     let scale = s.thumbnail_scale;
     changed |= s.sync_thumbnails(scale);
-    if s.theme == Theme::WarmMoon {
+    if s.theme == Theme::System {
         tx.wake_after(std::time::Duration::from_millis(500));
         let generation = crate::warm_moon::refresh();
         changed |= s.apply_theme_generation(generation);

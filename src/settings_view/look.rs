@@ -117,8 +117,9 @@ pub(super) fn card_fill(palette: Palette) -> Color {
 /// Usa la misma superficie que el contenido y se separa con el hilo vertical:
 /// un lateral más claro que `surface` en tema oscuro dejaría la píldora de
 /// foco sin margen para llegar a 3:1 y a la vez mantener el texto a 4.5:1.
-pub(super) fn sidebar_fill(palette: Palette) -> Color {
-    palette.surface
+pub(super) fn sidebar_fill(_palette: Palette) -> Color {
+    // La raíz ya pinta `window_fill`; el lateral no apila otro alfa encima.
+    Color::TRANSPARENT
 }
 
 /// Fondo de la fila enfocada: la misma píldora suave de acento que la fila
@@ -195,7 +196,7 @@ mod tests {
     /// y pinta `focus_fill` en la propia fila.
     #[test]
     fn keyboard_focus_paints_a_rounded_fill_and_no_ring() {
-        let focus_fill = panel_theme::palette(true).focus_fill;
+        let focus_fill = crate::warm_moon::current_palette().focus_fill;
         for key in [
             nav_key(Section::General),
             row_key(Section::General, "idioma"),
@@ -401,38 +402,23 @@ mod tests {
     }
 
     #[test]
-    fn system_theme_paints_from_the_injected_os_value() {
+    fn system_theme_follows_warm_moon_independently_of_os_value() {
+        let reference = fills_of(settings_with(true, Theme::System), false);
         for system_dark in [false, true] {
-            let explicit = fills_of(
-                settings_with(
-                    true,
-                    if system_dark {
-                        Theme::Dark
-                    } else {
-                        Theme::Light
-                    },
-                ),
-                system_dark,
-            );
             let system = fills_of(settings_with(true, Theme::System), system_dark);
             assert_eq!(
-                system, explicit,
-                "Sistema con system_dark={system_dark} no usa la paleta del tema correspondiente"
-            );
-            let opposite = fills_of(
-                settings_with(
-                    true,
-                    if system_dark {
-                        Theme::Light
-                    } else {
-                        Theme::Dark
-                    },
-                ),
-                !system_dark,
+                system, reference,
+                "Sistema no debe cambiar con system_dark={system_dark}"
             );
             assert_ne!(
-                system, opposite,
-                "las dos paletas deben distinguirse con system_dark={system_dark}"
+                system,
+                fills_of(settings_with(true, Theme::Light), system_dark),
+                "Sistema no reutiliza la paleta clara"
+            );
+            assert_ne!(
+                system,
+                fills_of(settings_with(true, Theme::Dark), system_dark),
+                "Sistema no reutiliza la paleta oscura"
             );
         }
     }

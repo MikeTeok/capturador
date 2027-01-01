@@ -233,12 +233,12 @@ mod tests {
     use crate::gallery::test_support::items;
 
     #[test]
-    fn theme_defaults_to_dark_and_system_follows_the_os() {
+    fn theme_defaults_to_dark_and_system_follows_warm_moon() {
         let mut gallery = Gallery::with_items(|_, _| {}, items());
         assert!(gallery.is_dark(false));
         gallery.set_theme(Theme::System);
-        assert!(!gallery.is_dark(false));
-        assert!(gallery.is_dark(true));
+        assert_eq!(gallery.is_dark(false), crate::warm_moon::is_dark());
+        assert_eq!(gallery.is_dark(true), crate::warm_moon::is_dark());
         gallery.set_theme(Theme::Light);
         assert!(!gallery.is_dark(true));
         // La galería comparte la decisión única con el marco y el resto de vistas.

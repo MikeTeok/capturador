@@ -279,7 +279,7 @@ fn panel(s: &State, cx: &mut Cx<State>, notice: Option<PrintScreenNotice>) -> El
         .padding(metrics.px(CARD_PAD))
         .gap(metrics.px(7.0))
         .radius(metrics.radius_lg())
-        .fill(palette.window_opaque)
+        .fill(palette.window_fill)
         .border(metrics.px(1.0), palette.border)
         .child(header);
 
@@ -629,7 +629,7 @@ fn panel(s: &State, cx: &mut Cx<State>, notice: Option<PrintScreenNotice>) -> El
         .key("panel-root")
         .w_full()
         .h_full()
-        .fill(palette.window_opaque)
+        .fill(rune::Color::TRANSPARENT)
         .window_drag()
         // Observador pasivo (no consume el clic ni cambia hover, foco ni
         // arrastre): un clic primario arma el teclado del panel, que hasta

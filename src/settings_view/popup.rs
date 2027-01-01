@@ -235,18 +235,13 @@ mod tests {
             en.iter()
                 .map(|item| item.label.as_str())
                 .collect::<Vec<_>>(),
-            vec!["Dark", "Light", "System", "Warm Moon"]
+            vec!["Dark", "Light", "System"]
         );
     }
 
     #[test]
     fn the_open_choice_marks_the_persisted_value() {
-        for (theme, index) in [
-            (Theme::Dark, 0usize),
-            (Theme::Light, 1),
-            (Theme::System, 2),
-            (Theme::WarmMoon, 3),
-        ] {
+        for (theme, index) in [(Theme::Dark, 0usize), (Theme::Light, 1), (Theme::System, 2)] {
             let prefs = Preferences {
                 theme,
                 ..Preferences::default()
@@ -292,7 +287,7 @@ mod tests {
                         && element.text.as_deref() == chosen_row.label.as_deref()
                 })
                 .unwrap_or_else(|| panic!("sin texto en la opción {index}"));
-            let other = (index + 1) % 4;
+            let other = (index + 1) % 3;
             let other_row = element(&elements, &choice_item_key(&anchor, other));
             let other_label = elements
                 .iter()
@@ -393,9 +388,7 @@ mod tests {
         for (key, expected) in [
             (Key::Down, 1usize),
             (Key::Down, 2),
-            (Key::Down, 3),
             (Key::Down, 0),
-            (Key::Up, 3),
             (Key::Up, 2),
         ] {
             runtime.key(KeyEvent {

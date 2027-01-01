@@ -43,6 +43,50 @@ pub fn translate_part(part: &str) -> String {
     }
 }
 
+/// Nombre visible de una parte de atajo en el idioma de la interfaz.
+///
+/// Acepta los tokens guardados en español o inglés (`Impr Pant`, `Mayús`,
+/// `print`, `shift`) y los devuelve con el nombre de tecla localizado.
+pub fn display_part(part: &str, spanish: bool) -> String {
+    let canonical = translate_part(part);
+    match canonical.as_str() {
+        "ctrl" => "Ctrl".into(),
+        "alt" => "Alt".into(),
+        "shift" => if spanish { "Mayús" } else { "Shift" }.into(),
+        "super" => "Windows".into(),
+        "printscreen" => if spanish { "Impr Pant" } else { "Print Screen" }.into(),
+        "escape" => "Esc".into(),
+        "enter" => if spanish { "Intro" } else { "Enter" }.into(),
+        "backspace" => if spanish { "Retroceso" } else { "Backspace" }.into(),
+        "delete" => if spanish { "Supr" } else { "Delete" }.into(),
+        "insert" => "Insert".into(),
+        "home" => if spanish { "Inicio" } else { "Home" }.into(),
+        "end" => if spanish { "Fin" } else { "End" }.into(),
+        "pageup" => if spanish { "Re Pág" } else { "Page Up" }.into(),
+        "pagedown" => if spanish { "Av Pág" } else { "Page Down" }.into(),
+        "up" => if spanish { "Arriba" } else { "Up" }.into(),
+        "down" => if spanish { "Abajo" } else { "Down" }.into(),
+        "left" => if spanish { "Izquierda" } else { "Left" }.into(),
+        "right" => if spanish { "Derecha" } else { "Right" }.into(),
+        "space" => if spanish { "Espacio" } else { "Space" }.into(),
+        "capslock" => if spanish { "Bloq Mayús" } else { "Caps Lock" }.into(),
+        "numlock" => if spanish { "Bloq Num" } else { "Num Lock" }.into(),
+        "scrolllock" => if spanish { "Bloq Despl" } else { "Scroll Lock" }.into(),
+        "pause" => if spanish { "Pausa" } else { "Pause" }.into(),
+        "menu" => if spanish { "Menú" } else { "Menu" }.into(),
+        other => other.to_uppercase(),
+    }
+}
+
+/// Cadena completa de atajo con los nombres visibles en el idioma pedido.
+pub fn display_chord(chord: &str, spanish: bool) -> String {
+    chord
+        .split('+')
+        .map(|part| display_part(part, spanish))
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
 /// Traduce una cadena completa conservando el separador `+`.
 pub fn translate_chord(chord: &str) -> String {
     chord
@@ -199,6 +243,20 @@ pub fn validate_global(chord: &str) -> Result<ParsedShortcut, ShortcutSpecError>
 mod tests {
     use super::*;
     use crate::hotkeys::{Modifier, ShortcutSpecError, registration_spec_for};
+
+    #[test]
+    fn display_names_are_localized_for_spanish_and_english() {
+        assert_eq!(
+            display_chord("Ctrl+Mayús+Impr Pant", true),
+            "Ctrl+Mayús+Impr Pant"
+        );
+        assert_eq!(
+            display_chord("Ctrl+Mayús+Impr Pant", false),
+            "Ctrl+Shift+Print Screen"
+        );
+        assert_eq!(display_part("Impr Pant", false), "Print Screen");
+        assert_eq!(display_chord("alt+f10", false), "Alt+F10");
+    }
 
     // 2
     #[test]

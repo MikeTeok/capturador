@@ -162,7 +162,11 @@ impl State {
             self.apply_panel(crate::panel_state::Event::CaptureFinished);
         }
         let generation = ended.map_or(0, |run| run.generation);
-        self.message = format!("Se liberó la captura {generation} que no terminó; reintentando.");
+        self.message = crate::i18n::trf(
+            self.preferences.language,
+            "message.capture_recovered",
+            &[("generation", &generation.to_string())],
+        );
         eprintln!("capturador: captura {generation} colgada liberada al pulsar de nuevo");
     }
     /// Pide el sonido de obturador solo cuando la captura terminó con imagen
@@ -357,8 +361,11 @@ impl State {
                                 s.publish(expected_sequence);
                             }
                             Ok(None) => {
-                                s.message =
-                                    "Captura cancelada. Lote y portapapeles intactos.".into()
+                                s.message = crate::i18n::tr(
+                                    s.preferences.language,
+                                    "message.capture_cancelled",
+                                )
+                                .into()
                             }
                             Err(e) => {
                                 s.message = crate::i18n::trf(

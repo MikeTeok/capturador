@@ -263,6 +263,16 @@ pub const LABELS: &[Label] = &[
         en: "Unexpected error: {detail}",
     },
     Label {
+        key: "gallery.card.selected",
+        es: "Seleccionada",
+        en: "Selected",
+    },
+    Label {
+        key: "gallery.card.unselected",
+        es: "No seleccionada",
+        en: "Not selected",
+    },
+    Label {
         key: "gallery.check.deselect",
         es: "Quitar esta captura de la selección",
         en: "Remove this capture from the selection",
@@ -283,6 +293,16 @@ pub const LABELS: &[Label] = &[
         en: "Close gallery (Esc)",
     },
     Label {
+        key: "gallery.count.one",
+        es: "1 captura",
+        en: "1 capture",
+    },
+    Label {
+        key: "gallery.count.other",
+        es: "{count} capturas",
+        en: "{count} captures",
+    },
+    Label {
         key: "gallery.drag.help",
         es: "Exportar como copia a otra aplicación",
         en: "Export as a copy to another application",
@@ -291,6 +311,16 @@ pub const LABELS: &[Label] = &[
         key: "gallery.drag.label",
         es: "Exportar {name} como copia",
         en: "Export {name} as a copy",
+    },
+    Label {
+        key: "gallery.empty.hint",
+        es: "Haz una captura y aparecerá aquí, lista para copiar o guardar.",
+        en: "Take a capture and it will appear here, ready to copy or save.",
+    },
+    Label {
+        key: "gallery.empty.title",
+        es: "Sin capturas en el lote",
+        en: "No captures in the batch",
     },
     Label {
         key: "gallery.hint",
@@ -303,9 +333,44 @@ pub const LABELS: &[Label] = &[
         en: "Open the batch gallery",
     },
     Label {
+        key: "gallery.relative.days",
+        es: "hace {count} d",
+        en: "{count} d ago",
+    },
+    Label {
+        key: "gallery.relative.hours",
+        es: "hace {count} h",
+        en: "{count} h ago",
+    },
+    Label {
+        key: "gallery.relative.minutes",
+        es: "hace {count} min",
+        en: "{count} min ago",
+    },
+    Label {
+        key: "gallery.relative.now",
+        es: "ahora",
+        en: "now",
+    },
+    Label {
+        key: "gallery.selected.one",
+        es: "1 seleccionada",
+        en: "1 selected",
+    },
+    Label {
+        key: "gallery.selected.other",
+        es: "{count} seleccionadas",
+        en: "{count} selected",
+    },
+    Label {
         key: "gallery.thumb.label",
         es: "Miniatura PNG de {name}",
         en: "PNG thumbnail of {name}",
+    },
+    Label {
+        key: "gallery.title",
+        es: "Galería",
+        en: "Gallery",
     },
     Label {
         key: "gallery.toolbar.clear_selection",
@@ -366,6 +431,11 @@ pub const LABELS: &[Label] = &[
         key: "gallery.toolbar.show_in_folder",
         es: "Mostrar en carpeta",
         en: "Show in folder",
+    },
+    Label {
+        key: "gallery.unavailable",
+        es: "No disponible",
+        en: "Unavailable",
     },
     Label {
         key: "history.description",
@@ -438,6 +508,11 @@ pub const LABELS: &[Label] = &[
         en: "Batch reordered. Use Recopy to publish the new order.",
     },
     Label {
+        key: "message.capture_cancelled",
+        es: "Captura cancelada. Lote y portapapeles intactos.",
+        en: "Capture cancelled. Batch and clipboard untouched.",
+    },
+    Label {
         key: "message.capture_desktop",
         es: "Capturando el escritorio virtual…",
         en: "Capturing the virtual desktop…",
@@ -463,6 +538,11 @@ pub const LABELS: &[Label] = &[
         en: "Capturing the main screen…",
     },
     Label {
+        key: "message.capture_recovered",
+        es: "Se liberó la captura {generation} que no terminó; reintentando.",
+        en: "Released capture {generation} that did not finish; retrying.",
+    },
+    Label {
         key: "message.capture_region",
         es: "Selecciona un área (Esc para cancelar)",
         en: "Select an area (Esc to cancel)",
@@ -481,6 +561,11 @@ pub const LABELS: &[Label] = &[
         key: "message.combine_failed",
         es: "No se pudo combinar: {error}",
         en: "Could not combine: {error}",
+    },
+    Label {
+        key: "message.combine_need_two",
+        es: "hacen falta al menos 2 capturas",
+        en: "at least 2 captures are required",
     },
     Label {
         key: "message.combined",
@@ -521,6 +606,11 @@ pub const LABELS: &[Label] = &[
         key: "message.history_deleting",
         es: "Borrando las copias confirmadas…",
         en: "Deleting the confirmed copies…",
+    },
+    Label {
+        key: "message.history_error",
+        es: "Historial: {error}",
+        en: "History: {error}",
     },
     Label {
         key: "message.history_execute_failed",
@@ -603,6 +693,11 @@ pub const LABELS: &[Label] = &[
         en: "History copies: {count} · {size}",
     },
     Label {
+        key: "message.no_captures",
+        es: "No hay capturas para guardar.",
+        en: "No captures to save.",
+    },
+    Label {
         key: "message.open_failed",
         es: "No se pudo abrir la captura: {error}",
         en: "Could not open the capture: {error}",
@@ -628,9 +723,29 @@ pub const LABELS: &[Label] = &[
         en: "Could not start copying the paths: {error}",
     },
     Label {
+        key: "message.pin_closed",
+        es: "Captura desfijada.",
+        en: "Capture unpinned.",
+    },
+    Label {
+        key: "message.pin_failed",
+        es: "No se pudo fijar la captura: {error}",
+        en: "Could not pin the capture: {error}",
+    },
+    Label {
+        key: "message.pin_opened",
+        es: "Captura fijada en pantalla.",
+        en: "Capture pinned on screen.",
+    },
+    Label {
         key: "message.printscreen_unknown",
         es: "Sin consultar",
         en: "Not checked",
+    },
+    Label {
+        key: "message.save_cancelled",
+        es: "Guardado cancelado.",
+        en: "Save cancelled.",
     },
     Label {
         key: "message.save_dialog_unavailable",
@@ -646,6 +761,16 @@ pub const LABELS: &[Label] = &[
         key: "message.save_start_failed",
         es: "No se pudo iniciar el guardado: {error}",
         en: "Could not start saving: {error}",
+    },
+    Label {
+        key: "message.saved_batch",
+        es: "Guardados {count} PNG en {target}",
+        en: "Saved {count} PNGs to {target}",
+    },
+    Label {
+        key: "message.saved_one",
+        es: "Guardada: {path}",
+        en: "Saved: {path}",
     },
     Label {
         key: "message.selector_failed",
@@ -676,6 +801,36 @@ pub const LABELS: &[Label] = &[
         key: "message.show_in_folder_missing",
         es: "No se pudo mostrar la captura en su carpeta: el archivo ya no existe.",
         en: "Could not show the capture in its folder: the file no longer exists.",
+    },
+    Label {
+        key: "message.startup_disabled",
+        es: "Inicio al iniciar sesión desactivado.",
+        en: "Launch at login disabled.",
+    },
+    Label {
+        key: "message.startup_disabled_windows",
+        es: "Inicio con Windows desactivado para este usuario.",
+        en: "Launch on Windows disabled for this user.",
+    },
+    Label {
+        key: "message.startup_enabled",
+        es: "Inicio al iniciar sesión activado (autostart XDG).",
+        en: "Launch at login enabled (XDG autostart).",
+    },
+    Label {
+        key: "message.startup_enabled_windows",
+        es: "Inicio con Windows activado para este usuario (HKCU\\...\\Run).",
+        en: "Launch on Windows enabled for this user (HKCU\\...\\Run).",
+    },
+    Label {
+        key: "message.startup_failed",
+        es: "No se pudo cambiar el inicio al iniciar sesión: {error}",
+        en: "Could not change launch at login: {error}",
+    },
+    Label {
+        key: "message.startup_failed_windows",
+        es: "No se pudo cambiar el inicio con Windows: {error}",
+        en: "Could not change launch on Windows: {error}",
     },
     Label {
         key: "mode.desktop",
@@ -903,6 +1058,21 @@ pub const LABELS: &[Label] = &[
         en: "Unpin",
     },
     Label {
+        key: "save.filter.png",
+        es: "Imagen PNG",
+        en: "PNG image",
+    },
+    Label {
+        key: "save.title.batch",
+        es: "Elegir destino del lote",
+        en: "Choose batch destination",
+    },
+    Label {
+        key: "save.title.single",
+        es: "Guardar captura PNG",
+        en: "Save capture PNG",
+    },
+    Label {
         key: "session.active",
         es: "Sesión de capturas activa",
         en: "Capture session active",
@@ -976,11 +1146,6 @@ pub const LABELS: &[Label] = &[
         key: "theme.system",
         es: "Sistema",
         en: "System",
-    },
-    Label {
-        key: "theme.warm_moon",
-        es: "Warm Moon",
-        en: "Warm Moon",
     },
     Label {
         key: "toast.capture.help",
@@ -1140,7 +1305,6 @@ pub fn theme_label(lang: Language, theme: Theme) -> &'static str {
             Theme::System => "theme.system",
             Theme::Light => "theme.light",
             Theme::Dark => "theme.dark",
-            Theme::WarmMoon => "theme.warm_moon",
         },
     )
 }

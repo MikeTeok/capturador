@@ -276,11 +276,12 @@ pub(super) fn keycaps(value: &str, lang: Lang) -> Vec<String> {
     if value.is_empty() {
         return vec![settings_texts::label("settings.status.hotkey_unassigned", lang).to_string()];
     }
+    let spanish = lang == Lang::Es;
     value
         .split('+')
         .map(str::trim)
         .filter(|part| !part.is_empty())
-        .map(str::to_owned)
+        .map(|part| crate::hotkeys::display_part(part, spanish))
         .collect()
 }
 

@@ -142,24 +142,19 @@ pub(super) fn language_choice(language: Language) -> (Vec<ChoiceItem>, usize) {
 }
 
 pub(super) fn theme_choice(theme: Theme, lang: Lang) -> (Vec<ChoiceItem>, usize) {
-    let (dark, light, system, warm_moon) = match lang {
-        Lang::Es => ("Oscuro", "Claro", "Sistema", "Warm Moon"),
-        Lang::En => ("Dark", "Light", "System", "Warm Moon"),
+    let (dark, light, system) = match lang {
+        Lang::Es => ("Oscuro", "Claro", "Sistema"),
+        Lang::En => ("Dark", "Light", "System"),
     };
     let items = choices(vec![
         (dark.to_string(), SettingsAction::SetTheme(Theme::Dark)),
         (light.to_string(), SettingsAction::SetTheme(Theme::Light)),
         (system.to_string(), SettingsAction::SetTheme(Theme::System)),
-        (
-            warm_moon.to_string(),
-            SettingsAction::SetTheme(Theme::WarmMoon),
-        ),
     ]);
     let selected = match theme {
         Theme::Dark => 0,
         Theme::Light => 1,
         Theme::System => 2,
-        Theme::WarmMoon => 3,
     };
     (items, selected)
 }

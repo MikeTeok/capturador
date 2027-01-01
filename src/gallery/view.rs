@@ -132,7 +132,7 @@ struct CardTexts {
 impl CardTexts {
     fn new(item: &Item, language: Language, now: SystemTime) -> Self {
         let name = item_name(&item.path);
-        let meta = meta_text_parts(item.created, item.dimensions, now);
+        let meta = meta_text_parts(item.created, item.dimensions, now, language);
         Self {
             path: item.path.clone(),
             created: item.created,
@@ -146,8 +146,14 @@ impl CardTexts {
             thumb_label: i18n::trf(language, "gallery.thumb.label", &[("name", &name)]),
             drag_label: i18n::trf(language, "gallery.drag.label", &[("name", &name)]),
             drag_help: i18n::tr(language, "gallery.drag.help"),
-            label_selected: format!("{name}. {meta}. Seleccionada"),
-            label_unselected: format!("{name}. {meta}. No seleccionada"),
+            label_selected: format!(
+                "{name}. {meta}. {}",
+                i18n::tr(language, "gallery.card.selected")
+            ),
+            label_unselected: format!(
+                "{name}. {meta}. {}",
+                i18n::tr(language, "gallery.card.unselected")
+            ),
             meta,
             meta_bucket: meta_bucket(item.created, now),
             name,
@@ -169,9 +175,11 @@ impl CardTexts {
             return;
         }
         self.meta_bucket = bucket;
-        self.meta = meta_text_parts(self.created, self.dimensions, now);
-        self.label_selected = format!("{}. {}. Seleccionada", self.name, self.meta);
-        self.label_unselected = format!("{}. {}. No seleccionada", self.name, self.meta);
+        self.meta = meta_text_parts(self.created, self.dimensions, now, self.language);
+        let selected = i18n::tr(self.language, "gallery.card.selected");
+        let unselected = i18n::tr(self.language, "gallery.card.unselected");
+        self.label_selected = format!("{}. {}. {selected}", self.name, self.meta);
+        self.label_unselected = format!("{}. {}. {unselected}", self.name, self.meta);
     }
 }
 
@@ -201,7 +209,7 @@ pub fn view(s: &Gallery, cx: &mut Cx<Gallery>) -> El {
     cx.tab_into_view();
 
     let body = if s.items.is_empty() {
-        render_empty(look)
+        render_empty(look, s.language)
     } else {
         render_grid(s, look, cols, now)
     };
@@ -210,7 +218,7 @@ pub fn view(s: &Gallery, cx: &mut Cx<Gallery>) -> El {
         .key("capturador-gallery")
         .w_full()
         .h_full()
-        .fill(p.window_opaque)
+        .fill(rune::Color::TRANSPARENT)
         .on_escape(|s: &mut Gallery, tx| {
             if s.selected_ids().is_empty() {
                 tx.close_window();
@@ -226,7 +234,7 @@ pub fn view(s: &Gallery, cx: &mut Cx<Gallery>) -> El {
                 .padding(m.px(CARD_PAD))
                 .gap(m.px(SECTION_GAP))
                 .radius(m.radius_lg())
-                .fill(p.window_opaque)
+                .fill(p.window_fill)
                 .border(look.hairline, p.border)
                 .child(render_header(s, look, selection.count))
                 .child(render_toolbar(s, look, selection))
@@ -239,14 +247,28 @@ fn render_header(s: &Gallery, look: Look, selected: usize) -> El {
     let m = look.metrics;
     let total = s.items.len();
     let captures = if total == 1 {
-        "1 captura".to_string()
+        i18n::tr(s.language, "gallery.count.one").to_string()
     } else {
-        format!("{total} capturas")
+        i18n::trf(
+            s.language,
+            "gallery.count.other",
+            &[("count", &total.to_string())],
+        )
     };
     let counter = if selected == 1 {
-        format!("{captures} · 1 seleccionada")
+        format!(
+            "{captures} · {}",
+            i18n::tr(s.language, "gallery.selected.one")
+        )
     } else if selected > 1 {
-        format!("{captures} · {selected} seleccionadas")
+        format!(
+            "{captures} · {}",
+            i18n::trf(
+                s.language,
+                "gallery.selected.other",
+                &[("count", &selected.to_string())],
+            )
+        )
     } else {
         captures
     };
@@ -259,7 +281,11 @@ fn render_header(s: &Gallery, look: Look, selected: usize) -> El {
         .gap(m.px(8.0))
         .window_drag()
         .child(icon(&icons::GRID, m.px(16.0)).color(p.text_secondary))
-        .child(text("Galería").font(font(TYPE_TITLE, 600.0)).color(p.text))
+        .child(
+            text(i18n::tr(s.language, "gallery.title"))
+                .font(font(TYPE_TITLE, 600.0))
+                .color(p.text),
+        )
         .child(
             text(counter)
                 .font(font(11.5, 500.0))
@@ -451,9 +477,10 @@ fn icon_button(
     }))
 }
 
-fn render_empty(look: Look) -> El {
+fn render_empty(look: Look, language: Language) -> El {
     let p = look.palette;
     let m = look.metrics;
+    let title = i18n::tr(language, "gallery.empty.title");
     el().key("gallery-empty")
         .w_full()
         .grow(1.0)
@@ -462,19 +489,15 @@ fn render_empty(look: Look) -> El {
         .fill(p.surface)
         .border(look.hairline, p.border)
         .role("status")
-        .label("Sin capturas en el lote")
+        .label(title)
         .child(
             col()
                 .center()
                 .gap(m.px(6.0))
                 .child(icon(&icons::CAMERA, m.px(26.0)).color(p.text_tertiary))
+                .child(text(title).font(font(13.0, 600.0)).color(p.text))
                 .child(
-                    text("Sin capturas en el lote")
-                        .font(font(13.0, 600.0))
-                        .color(p.text),
-                )
-                .child(
-                    text("Haz una captura y aparecerá aquí, lista para copiar o guardar.")
+                    text(i18n::tr(language, "gallery.empty.hint"))
                         .font(font(11.5, 400.0))
                         .color(p.text_secondary),
                 ),
@@ -613,7 +636,7 @@ fn render_thumb(s: &Gallery, id: u64, texts: &CardTexts, look: Look) -> El {
         );
         if thumbnail.image.error().is_some() {
             art = art.child(
-                text("No disponible")
+                text(i18n::tr(texts.language, "gallery.unavailable"))
                     .font(font(TYPE_META, 400.0))
                     .color(p.text_tertiary),
             );
@@ -773,14 +796,19 @@ fn item_name(path: &Path) -> String {
     )
 }
 
-fn meta_text(item: &Item, now: SystemTime) -> String {
-    meta_text_parts(item.created, item.dimensions, now)
+fn meta_text(item: &Item, now: SystemTime, language: Language) -> String {
+    meta_text_parts(item.created, item.dimensions, now, language)
 }
 
-fn meta_text_parts(created: SystemTime, dimensions: (u32, u32), now: SystemTime) -> String {
+fn meta_text_parts(
+    created: SystemTime,
+    dimensions: (u32, u32),
+    now: SystemTime,
+    language: Language,
+) -> String {
     let mut parts = Vec::new();
     if created != std::time::UNIX_EPOCH {
-        parts.push(relative_label(created, now));
+        parts.push(relative_label(created, now, language));
     }
     if dimensions.0 > 0 && dimensions.1 > 0 {
         parts.push(format!("{}×{}", dimensions.0, dimensions.1));
@@ -792,19 +820,32 @@ fn meta_text_parts(created: SystemTime, dimensions: (u32, u32), now: SystemTime)
     }
 }
 
-fn relative_label(created: SystemTime, now: SystemTime) -> String {
+fn relative_label(created: SystemTime, now: SystemTime, language: Language) -> String {
     let seconds = now
         .duration_since(created)
         .map(|delta| delta.as_secs())
         .unwrap_or(0);
+    let count = |value: u64| value.to_string();
     if seconds < 60 {
-        "ahora".into()
+        i18n::tr(language, "gallery.relative.now").to_string()
     } else if seconds < 3_600 {
-        format!("hace {} min", seconds / 60)
+        i18n::trf(
+            language,
+            "gallery.relative.minutes",
+            &[("count", &count(seconds / 60))],
+        )
     } else if seconds < 86_400 {
-        format!("hace {} h", seconds / 3_600)
+        i18n::trf(
+            language,
+            "gallery.relative.hours",
+            &[("count", &count(seconds / 3_600))],
+        )
     } else {
-        format!("hace {} d", seconds / 86_400)
+        i18n::trf(
+            language,
+            "gallery.relative.days",
+            &[("count", &count(seconds / 86_400))],
+        )
     }
 }
 
@@ -824,13 +865,18 @@ mod tests {
     fn relative_meta_text_uses_fresh_dates_and_dimensions() {
         let now = UNIX_EPOCH + Duration::from_secs(100_000);
         let item = Item::with_metadata(1, "a.png", now - Duration::from_secs(30), (800, 600));
-        assert_eq!(meta_text(&item, now), "ahora · 800×600");
+        assert_eq!(meta_text(&item, now, Language::Es), "ahora · 800×600");
         let item = Item::with_metadata(2, "b.png", now - Duration::from_secs(120), (0, 0));
-        assert_eq!(meta_text(&item, now), "hace 2 min");
+        assert_eq!(meta_text(&item, now, Language::Es), "hace 2 min");
         assert_eq!(
-            meta_text(&Item::new(3, "c.png"), now),
+            meta_text(&Item::new(3, "c.png"), now, Language::Es),
             "PNG",
             "sin metadatos el pie no queda vacío"
+        );
+        assert_eq!(
+            meta_text(&item, now, Language::En),
+            "2 min ago",
+            "el pie relativo se traduce al inglés"
         );
     }
 

@@ -326,12 +326,12 @@ fn extract_known_with_defaults(
         None => defaults.theme,
         Some(Json::String(code)) => Theme::from_code(code).ok_or_else(|| {
             Problem::Corrupt(format!(
-                "`theme` inválido {code:?}; esperado `system`, `light`, `dark` o `warm_moon`"
+                "`theme` inválido {code:?}; esperado `system`, `light` o `dark`"
             ))
         })?,
         Some(_) => {
             return Err(Problem::Corrupt(
-                "`theme` debe ser `system`, `light`, `dark` o `warm_moon`".into(),
+                "`theme` debe ser `system`, `light` o `dark`".into(),
             ));
         }
     };

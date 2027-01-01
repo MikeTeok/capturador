@@ -18,13 +18,14 @@ pub fn alternate_shortcut_advice() -> &'static str {
     crate::printscreen::fallback_advice()
 }
 
-/// `dark` del tema pedido, con `system` resolviéndose contra el sistema.
-pub fn theme_is_dark(theme: Theme, system_dark: bool) -> bool {
+/// `dark` del tema pedido. En este fork `system` sigue la paleta viva de
+/// Warm Moon (su base decide si es clara u oscura); `system_dark` se conserva
+/// en la firma como contrato de las vistas de Rune pero ya no decide el tema.
+pub fn theme_is_dark(theme: Theme, _system_dark: bool) -> bool {
     match theme {
         Theme::Dark => true,
         Theme::Light => false,
-        Theme::System => system_dark,
-        Theme::WarmMoon => crate::warm_moon::is_dark(),
+        Theme::System => crate::warm_moon::is_dark(),
     }
 }
 
@@ -50,17 +51,14 @@ impl ThemeDecision {
 
 /// Esquema nativo del tema pedido.
 ///
-/// `System` se deja en `System` a propósito: Windows sigue entonces sus
-/// propios cambios en vivo. Claro/Oscuro fuerzan el marco para que no se
-/// quede con el del sistema.
+/// `System` sigue la paleta viva de Warm Moon, así que fuerza el marco al
+/// mismo lado que el contenido en lugar de dejarlo al SO. Claro/Oscuro
+/// mantienen sus esquemas explícitos.
 pub fn theme_scheme(theme: Theme) -> rune::ColorScheme {
     match theme {
         Theme::Dark => rune::ColorScheme::Dark,
         Theme::Light => rune::ColorScheme::Light,
-        Theme::System => rune::ColorScheme::System,
-        // Warm Moon no sigue al SO: el marco toma el mismo lado que la paleta
-        // viva para que contenido y barra de título no discrepen.
-        Theme::WarmMoon => {
+        Theme::System => {
             if crate::warm_moon::is_dark() {
                 rune::ColorScheme::Dark
             } else {
@@ -146,7 +144,7 @@ fn scene_light(s: &mut Settings) {
 /// Poll de Ajustes: con el tema Warm Moon activo relee su paleta viva para
 /// repintar la ventana aunque el panel esté oculto en la bandeja.
 fn settings_poll(s: &mut Settings, _seconds: f64, tx: &mut Tx) -> bool {
-    if s.preferences().theme != Theme::WarmMoon {
+    if s.preferences().theme != Theme::System {
         return false;
     }
     tx.wake_after(std::time::Duration::from_millis(500));
@@ -219,24 +217,35 @@ mod tests {
     use rune::{Env, Mods, Runtime};
 
     #[test]
-    fn theme_resolution_honours_preference_then_system() {
+    fn theme_resolution_honours_preference_then_warm_moon() {
         assert!(theme_is_dark(Theme::Dark, false));
         assert!(theme_is_dark(Theme::Dark, true));
         assert!(!theme_is_dark(Theme::Light, true));
         assert!(!theme_is_dark(Theme::Light, false));
-        assert!(theme_is_dark(Theme::System, true));
-        assert!(!theme_is_dark(Theme::System, false));
+        assert_eq!(
+            theme_is_dark(Theme::System, true),
+            crate::warm_moon::is_dark()
+        );
+        assert_eq!(
+            theme_is_dark(Theme::System, false),
+            crate::warm_moon::is_dark()
+        );
     }
 
     #[test]
-    fn system_theme_resolves_only_from_the_injected_value() {
+    fn system_theme_follows_warm_moon_and_pins_the_frame() {
+        let expected_scheme = if crate::warm_moon::is_dark() {
+            rune::ColorScheme::Dark
+        } else {
+            rune::ColorScheme::Light
+        };
         for system_dark in [false, true] {
             let decision = resolve_theme(Theme::System, system_dark);
-            assert_eq!(decision.dark(), system_dark);
+            assert_eq!(decision.dark(), crate::warm_moon::is_dark());
             assert_eq!(
                 decision.scheme(),
-                rune::ColorScheme::System,
-                "Sistema deja el marco al SO para que siga sus cambios"
+                expected_scheme,
+                "Sistema fuerza el marco al lado de la paleta viva"
             );
         }
     }
