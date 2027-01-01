@@ -138,7 +138,7 @@ impl State {
         if let Err(error) =
             platform::fit_client_size(panel, PANEL_SIZE.0, self.panel_window_height())
         {
-            eprintln!("panel: no se pudo ajustar el área de cliente: {error}");
+            eprintln!("panel: could not fit the client area: {error}");
         }
         // La región redondeada va en píxeles físicos y no sigue a la ventana:
         // se reaplica tras cada ajuste de tamaño o de DPI. Es idempotente.

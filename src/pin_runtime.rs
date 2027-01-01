@@ -300,7 +300,7 @@ fn pinned_window_with(
             // El cliente exacto de [`PIN_SIZE`], sin el marco teórico que Rune suma a las
             // ventanas borderless (SIZE-01). El tamaño pedido por `pin::spec()` no cambia.
             if let Err(error) = crate::platform::fit_client_size(&handle, PIN_SIZE.0, PIN_SIZE.1) {
-                eprintln!("pin: no se pudo ajustar el área de cliente: {error}");
+                eprintln!("pin: could not fit the client area: {error}");
             }
             slot.attach(handle.clone());
             created(handle);
@@ -443,7 +443,7 @@ impl<H: 'static> PinHost<H> {
             self.report(PinEvent::Failed {
                 id,
                 path: failure_path,
-                error: format!("No se pudo iniciar la decodificación: {error}"),
+                error: format!("Could not start decoding: {error}"),
             });
         }
         id

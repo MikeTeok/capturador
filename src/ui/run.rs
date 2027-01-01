@@ -36,7 +36,7 @@ pub fn run() {
     // embebido (256×256, lienzo cuadrado y vecino más próximo).
     if let Err(error) = rune::set_app_icon(include_bytes!("../assets/app-icon-256.png").as_slice())
     {
-        eprintln!("capturador: no se pudo aplicar el icono de la aplicación: {error}");
+        eprintln!("capturador: could not apply the application icon: {error}");
     }
     rune::run_windows_with(RunOptions::default(), |_| {
         let startup_started = Instant::now();
@@ -79,7 +79,7 @@ pub fn run() {
         };
         let mut indicator = if hud_overlay.is_none() {
             let app = App::new(AppSpec::new(
-                "Sesión de capturas activa",
+                "Active capture session",
                 HUD_SIZE,
                 Hud::default,
                 hud,
@@ -102,7 +102,7 @@ pub fn run() {
             setup: Some(gallery::setup),
             poll: Some(gallery::poll),
             ..AppSpec::new(
-                "Capturador · Galería",
+                "Capturador · Gallery",
                 gallery::WINDOW_SIZE,
                 || Gallery::new(|_, _| {}),
                 gallery::view,
@@ -328,11 +328,11 @@ pub fn run() {
                         if let Err(error) =
                             platform::fit_client_size(&window, HUD_SIZE.0, HUD_SIZE.1)
                         {
-                            eprintln!("sesión: no se pudo ajustar el área de cliente: {error}");
+                            eprintln!("session: could not fit the client area: {error}");
                         }
                         // Mismo recorte redondeado que el panel, al radio de hud-card.
                         if let Err(error) = platform::round_window(&window, HUD_WINDOW_RADIUS) {
-                            eprintln!("sesión: no se pudo redondear la ventana: {error}");
+                            eprintln!("session: could not round the window: {error}");
                         }
                         let native = window.clone();
                         report_hud.update(move |s, _| {
@@ -355,11 +355,11 @@ pub fn run() {
                         gallery::WINDOW_SIZE.0,
                         gallery::WINDOW_SIZE.1,
                     ) {
-                        eprintln!("galería: no se pudo ajustar el área de cliente: {error}");
+                        eprintln!("gallery: could not fit the client area: {error}");
                     }
                     // El cuadrado exterior de la raíz se recorta a la curva de la tarjeta.
                     if let Err(error) = platform::round_window(&window, GALLERY_WINDOW_RADIUS) {
-                        eprintln!("galería: no se pudo redondear la ventana: {error}");
+                        eprintln!("gallery: could not round the window: {error}");
                     }
                     let native = window.clone();
                     gallery_created.update(move |s, _| {
@@ -468,7 +468,7 @@ fn finish_startup(
     // desactiva y una demo no escribe nada.
     if migrate_startup {
         if let Err(error) = crate::startup::migrate_legacy() {
-            eprintln!("inicio automático: no se pudo actualizar la entrada anterior: {error}");
+            eprintln!("autostart: could not update the previous entry: {error}");
         }
     }
     // sync_hud se hace aquí y no en on_created: HUD, galería, aviso y estado
@@ -512,7 +512,7 @@ fn start_tray(
     }) {
         Ok(tray) => Some(tray),
         Err(error) => {
-            eprintln!("Bandeja del sistema no disponible: {error}");
+            eprintln!("System tray unavailable: {error}");
             None
         }
     }

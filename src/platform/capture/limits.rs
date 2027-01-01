@@ -80,7 +80,7 @@ pub(crate) fn check_snapshot_size(width: u32, height: u32) -> Result<(), String>
     let bytes = (width as usize)
         .checked_mul(height as usize)
         .and_then(|n| n.checked_mul(4))
-        .ok_or("Las dimensiones del escritorio exceden el límite de memoria")?;
+        .ok_or("Desktop dimensions exceed the memory limit")?;
     if bytes > MAX_SNAPSHOT_BYTES {
         return Err(format!(
             "Escritorio virtual demasiado grande para capturarlo ({width} × {height} px)"

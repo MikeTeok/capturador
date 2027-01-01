@@ -23,13 +23,13 @@ pub fn capture(mode: CaptureMode) -> Result<Option<Region>, String> {
         // El portal no permite elegir una salida por su identificador.
         CaptureMode::Region | CaptureMode::Monitor | CaptureMode::Primary => true,
         CaptureMode::Desktop => false,
-        CaptureMode::Window => return Err("La captura directa de ventana no está disponible en Wayland. Usa Región para abrir el selector del escritorio.".into()),
+        CaptureMode::Window => return Err("Direct window capture is not available on Wayland. Use Region to open the desktop picker.".into()),
     };
     let path = future::block_on(future::or(screenshot(interactive), async {
         async_io::Timer::after(Duration::from_secs(180)).await;
-        Err("El portal no respondió en tres minutos.".into())
+        Err("The portal did not respond within three minutes.".into())
     }))
-    .map_err(|e| format!("Error del portal {SCREENSHOT} de Wayland: {e}"))?;
+    .map_err(|e| format!("Wayland {SCREENSHOT} portal error: {e}"))?;
     path.map(read_png).transpose()
 }
 
@@ -71,7 +71,7 @@ async fn screenshot(interactive: bool) -> Result<Option<PathBuf>, Box<dyn std::e
     let bus = Connection::session().await?;
     let sender = bus
         .unique_name()
-        .ok_or("D-Bus no asignó un nombre de sesión")?;
+        .ok_or("D-Bus did not assign a session name")?;
     let token = "capturador";
     let path = request_path(sender.as_str(), token);
     let request = Proxy::new(
@@ -90,12 +90,12 @@ async fn screenshot(interactive: bool) -> Result<Option<PathBuf>, Box<dyn std::e
     ]);
     let handle: OwnedObjectPath = portal.call("Screenshot", &("", options)).await?;
     if handle.as_str() != path {
-        return Err("El portal devolvió un identificador de solicitud inesperado.".into());
+        return Err("The portal returned an unexpected request identifier.".into());
     }
     let signal = responses
         .next()
         .await
-        .ok_or("Se cerró la conexión con el portal.")?;
+        .ok_or("The portal connection closed.")?;
     let (code, results) = signal.body().deserialize::<(u32, Results)>()?;
     Ok(response(code, results)?)
 }
@@ -106,14 +106,14 @@ fn response(code: u32, mut results: Results) -> Result<Option<PathBuf>, String> 
             let uri = results
                 .remove("uri")
                 .and_then(|v| String::try_from(v).ok())
-                .ok_or("Falta la URI de la captura.")?;
+                .ok_or("Missing capture URI.")?;
             let path = uri
                 .strip_prefix("file://")
                 .map(|p| p.strip_prefix("localhost").unwrap_or(p))
                 .filter(|p| p.starts_with('/') && !p.contains(['?', '#', '\r', '\n']))
                 .and_then(|p| percent_decode(p.as_bytes()))
                 .filter(|p| !p.contains(&0))
-                .ok_or("La URI de la captura no es un archivo local válido.")?;
+                .ok_or("Capture URI is not a valid local file.")?;
             Ok(Some(OsString::from_vec(path).into()))
         }
         1 => Ok(None),
@@ -121,16 +121,16 @@ fn response(code: u32, mut results: Results) -> Result<Option<PathBuf>, String> 
             .remove("message")
             .and_then(|v| String::try_from(v).ok())
             .unwrap_or_else(|| {
-                format!("El escritorio rechazó la captura o no pudo realizarla (código {code}).")
+                format!("The desktop rejected the capture or could not complete it (code {code}).")
             })),
     }
 }
 
 // La URI puede apuntar a la carpeta Imágenes del usuario: no somos dueños del archivo.
 fn read_png(path: PathBuf) -> Result<Region, String> {
-    let error = |e: image::ImageError| format!("No se pudo leer el PNG del portal: {e}");
-    let file = std::fs::File::open(path)
-        .map_err(|e| format!("No se pudo abrir la captura del portal: {e}"))?;
+    let error = |e: image::ImageError| format!("Could not read the portal PNG: {e}");
+    let file =
+        std::fs::File::open(path).map_err(|e| format!("Could not open the portal capture: {e}"))?;
     let decoder = PngDecoder::new(std::io::BufReader::new(file)).map_err(error)?;
     let (width, height) = decoder.dimensions();
     check_snapshot_size(width, height)?;

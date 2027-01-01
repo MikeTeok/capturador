@@ -75,7 +75,7 @@ impl State {
                     let root = history_root()?;
                     let mut guard = history
                         .lock()
-                        .map_err(|_| "El historial está bloqueado.".to_string())?;
+                        .map_err(|_| "History is locked.".to_string())?;
                     if guard.is_none() {
                         *guard = Some(HistoryService::open(&root).map_err(|e| e.to_string())?);
                     }
@@ -279,7 +279,7 @@ impl State {
                     let root = history_root()?;
                     let mut guard = history
                         .lock()
-                        .map_err(|_| "El historial está bloqueado.".to_string())?;
+                        .map_err(|_| "History is locked.".to_string())?;
                     if guard.is_none() {
                         *guard = Some(HistoryService::open(&root).map_err(|e| e.to_string())?);
                     }
@@ -388,7 +388,7 @@ impl State {
                     let root = history_root()?;
                     let mut guard = history
                         .lock()
-                        .map_err(|_| "El historial está bloqueado.".to_string())?;
+                        .map_err(|_| "History is locked.".to_string())?;
                     if guard.is_none() {
                         *guard = Some(HistoryService::open(&root).map_err(|e| e.to_string())?);
                     }
@@ -485,7 +485,7 @@ impl State {
                     let root = history_root()?;
                     let mut guard = history
                         .lock()
-                        .map_err(|_| "El historial está bloqueado.".to_string())?;
+                        .map_err(|_| "History is locked.".to_string())?;
                     if guard.is_none() {
                         *guard = Some(HistoryService::open(&root).map_err(|e| e.to_string())?);
                     }
@@ -554,7 +554,7 @@ fn history_size(bytes: u64) -> String {
 pub(super) fn history_root() -> Result<PathBuf, String> {
     preferences::app_data_root()
         .map(|root| root.join("History"))
-        .map_err(|error| format!("No se encontró la carpeta del historial: {error}"))
+        .map_err(|error| format!("Could not find the history folder: {error}"))
 }
 pub(super) fn preview_history(
     service: &mut HistoryService,

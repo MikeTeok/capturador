@@ -508,22 +508,22 @@ pub(crate) fn x11_stride(
 ) -> Result<usize, String> {
     if !matches!(bits_per_pixel, 24 | 32) {
         return Err(format!(
-            "Profundidad de pantalla no soportada: {bits_per_pixel} bits por píxel"
+            "Unsupported screen depth: {bits_per_pixel} bits per pixel"
         ));
     }
     if scanline_pad == 0 || scanline_pad % 8 != 0 {
         return Err(format!(
-            "Alineación de fila X11 no soportada: {scanline_pad} bits"
+            "Unsupported X11 scanline padding: {scanline_pad} bits"
         ));
     }
     let bits = (width as usize)
         .checked_mul(bits_per_pixel as usize)
-        .ok_or_else(|| "El ancho de la imagen X11 desborda usize".to_string())?;
+        .ok_or_else(|| "X11 image width overflows usize".to_string())?;
     let pad = scanline_pad as usize;
     let padded = bits
         .div_ceil(pad)
         .checked_mul(pad)
-        .ok_or_else(|| "El ancho de la imagen X11 desborda usize".to_string())?;
+        .ok_or_else(|| "X11 image width overflows usize".to_string())?;
     Ok(padded / 8)
 }
 
@@ -617,9 +617,7 @@ pub(crate) fn dim_x11_image(
             }
             Ok(())
         }
-        other => Err(format!(
-            "Profundidad de pantalla no soportada: {other} bits por píxel"
-        )),
+        other => Err(format!("Unsupported screen depth: {other} bits per pixel")),
     }
 }
 

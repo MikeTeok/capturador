@@ -52,7 +52,7 @@ impl FolderPicker {
             Some(path) if path.is_dir() => Some(path.to_path_buf()),
             Some(_) => {
                 fallback_notice = Some(
-                    "La carpeta guardada ya no está disponible; se abre otra ubicación.".into(),
+                    "The saved folder is no longer available; opening another location.".into(),
                 );
                 navigation_start()
             }
@@ -64,7 +64,7 @@ impl FolderPicker {
             None => {
                 self.current = None;
                 self.subfolders.clear();
-                self.error = Some("No se encontró una carpeta para empezar a navegar.".into());
+                self.error = Some("No folder was found to start browsing.".into());
             }
         }
     }
@@ -127,7 +127,7 @@ impl FolderPicker {
         if path.is_dir() {
             self.navigate_to(path);
         } else {
-            self.error = Some("La carpeta dejó de estar disponible.".into());
+            self.error = Some("The folder is no longer available.".into());
         }
     }
 

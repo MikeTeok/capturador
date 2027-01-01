@@ -215,7 +215,7 @@ pub(crate) fn encode_pixels<W: Write>(
     use std::borrow::Cow;
 
     if width == 0 || height == 0 {
-        return Err(format!("PNG: dimensiones inválidas {width}x{height}"));
+        return Err(format!("PNG: invalid dimensions {width}x{height}"));
     }
     let expected = (width as usize)
         .checked_mul(height as usize)

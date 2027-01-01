@@ -50,10 +50,10 @@ fn civil_to_epoch(time: CivilTime) -> Result<i64, String> {
         || time.day == 0
         || time.day > days_in_month(time.year, time.month)
     {
-        return Err("La fecha de la captura no es válida".to_string());
+        return Err("Invalid capture date".to_string());
     }
     if time.hour > 23 || time.minute > 59 || time.second > 59 {
-        return Err("La hora de la captura no es válida".to_string());
+        return Err("Invalid capture time".to_string());
     }
     let days = days_from_civil(time.year, time.month, time.day);
     days.checked_mul(86_400)
@@ -62,7 +62,7 @@ fn civil_to_epoch(time: CivilTime) -> Result<i64, String> {
                 i64::from(time.hour) * 3_600 + i64::from(time.minute) * 60 + i64::from(time.second),
             )
         })
-        .ok_or_else(|| "La fecha de la captura está fuera del rango de Linux".to_string())
+        .ok_or_else(|| "Capture date is out of range for Linux".to_string())
 }
 
 /// Hora civil local de `utc` en la zona configurada del sistema.
@@ -72,23 +72,18 @@ fn civil_to_epoch(time: CivilTime) -> Result<i64, String> {
 /// que el backend Windows.
 pub fn local_time(utc: CivilTime) -> Result<CivilTime, String> {
     if !(1601..=9999).contains(&utc.year) {
-        return Err(
-            "La fecha de la captura está fuera del rango que Linux puede convertir a hora local"
-                .to_string(),
-        );
+        return Err("Capture date is out of range for Linux local time conversion".to_string());
     }
     let epoch = civil_to_epoch(utc)?;
     let seconds: libc::time_t = epoch
         .try_into()
-        .map_err(|_| "La fecha de la captura está fuera del rango de Linux".to_string())?;
+        .map_err(|_| "Capture date is out of range for Linux".to_string())?;
     // SAFETY: `tm` es un valor propio inicializado a cero y `seconds` vive
     // durante la llamada; localtime_r escribe en `tm` y no retiene punteros.
     let mut local: libc::tm = unsafe { std::mem::zeroed() };
     let converted = unsafe { libc::localtime_r(&seconds, &mut local) };
     if converted.is_null() {
-        return Err(
-            "No se pudo convertir la fecha de la captura a la hora local de Linux".to_string(),
-        );
+        return Err("Could not convert capture date to Linux local time".to_string());
     }
     Ok(CivilTime {
         year: i64::from(local.tm_year) + 1900,

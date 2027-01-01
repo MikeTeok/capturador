@@ -26,7 +26,7 @@ pub fn initialize() -> Result<Instance, String> {
     if rune::single_instance(APP_ID) {
         Ok(Instance)
     } else {
-        Err("Capturador ya está abierto.".to_string())
+        Err("Capturador is already running.".to_string())
     }
 }
 

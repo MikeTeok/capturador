@@ -318,12 +318,10 @@ fn validate_base_name(name: &str) -> Result<&str, String> {
             ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
         })
     {
-        return Err(
-            "El nombre base de la captura no es un único componente de archivo válido".into(),
-        );
+        return Err("The capture base name is not a single valid path component".into());
     }
     if name.encode_utf16().count() > MAX_NAME_UTF16 {
-        return Err("El nombre base de la captura supera el límite de 255 unidades UTF-16".into());
+        return Err("The capture base name exceeds the 255 UTF-16 unit limit".into());
     }
     Ok(name)
 }
@@ -341,7 +339,7 @@ fn validate_filename(mut filename: String) -> Result<String, String> {
         ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
     }) {
         return Err(format!(
-            "El nombre contiene el carácter no permitido {forbidden:?}"
+            "The name contains the forbidden character {forbidden:?}"
         ));
     }
     let stem = filename
@@ -370,8 +368,7 @@ fn validate_filename(mut filename: String) -> Result<String, String> {
     // Checked on the final name, extension included.
     if filename.encode_utf16().count() > MAX_NAME_UTF16 {
         return Err(
-            "El nombre resultante supera el límite de 255 unidades UTF-16 (extensión incluida)"
-                .into(),
+            "The resulting name exceeds the 255 UTF-16 unit limit (including extension)".into(),
         );
     }
     Ok(filename)

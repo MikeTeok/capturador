@@ -240,7 +240,7 @@ pub fn combine_from_paths(
     limits: &MemoryLimits,
 ) -> Result<RgbaImage, String> {
     if let CombineLayout::Grid { columns: 0 } = layout {
-        return Err("La cuadrícula necesita al menos una columna".to_string());
+        return Err("The grid needs at least one column".to_string());
     }
     if paths.is_empty() {
         return Err("No hay capturas para combinar".to_string());
@@ -259,7 +259,7 @@ pub fn combine_from_paths(
         let size = read_png_dimensions(path)?;
         check_raster(u64::from(size.0), u64::from(size.1), limits).map_err(|error| {
             format!(
-                "La captura «{}» excede los límites: {}",
+                "Capture “{}” exceeds the limits: {}",
                 path.display(),
                 describe(&error)
             )
@@ -270,12 +270,7 @@ pub fn combine_from_paths(
     // Validate the combined shape and the peak budget before decoding.
     let (width, height) = output_shape(&dimensions, layout)
         .and_then(|(width, height)| check_raster(width, height, limits))
-        .map_err(|error| {
-            format!(
-                "El resultado combinado excede los límites: {}",
-                describe(&error)
-            )
-        })?;
+        .map_err(|error| format!("Combined result exceeds the limits: {}", describe(&error)))?;
     check_operation_budget(&dimensions, layout, width, height, limits)?;
 
     // Second pass: decode in order, blit and drop, guarding against files
@@ -300,7 +295,7 @@ fn combine_message(error: CombineError) -> String {
 
 fn changed_size(path: &Path) -> String {
     format!(
-        "La captura «{}» cambió de tamaño durante la operación",
+        "Capture “{}” changed size during the operation",
         path.display()
     )
 }
@@ -319,7 +314,7 @@ fn check_operation_budget(
     let output = u64::from(width)
         .checked_mul(u64::from(height))
         .and_then(|pixels| pixels.checked_mul(4))
-        .ok_or_else(|| "El cálculo del presupuesto de memoria se desbordó".to_string())?;
+        .ok_or_else(|| "Memory budget calculation overflowed".to_string())?;
     let bytes = |&(width, height): &(u32, u32)| u64::from(width) * u64::from(height) * 4;
     let retained = match layout {
         CombineLayout::Vertical | CombineLayout::Horizontal => {
@@ -333,10 +328,10 @@ fn check_operation_budget(
     };
     let peak = output
         .checked_add(retained)
-        .ok_or_else(|| "El cálculo del presupuesto de memoria se desbordó".to_string())?;
+        .ok_or_else(|| "Memory budget calculation overflowed".to_string())?;
     if peak > limits.max_total_bytes {
         return Err(format!(
-            "La operación de combinar necesita hasta {peak} bytes (resultado más entradas retenidas) y supera el presupuesto «max_total_bytes» de {} bytes",
+            "Combining needs up to {peak} bytes (result plus retained inputs) and exceeds the “max_total_bytes” budget of {} bytes",
             limits.max_total_bytes
         ));
     }
@@ -751,15 +746,15 @@ fn describe(error: &CombineError) -> String {
             resource,
             requested,
             limit,
-        } => format!("límite «{resource}» superado: {requested} > {limit}"),
+        } => format!("limit “{resource}” exceeded: {requested} > {limit}"),
         CombineError::InvalidDimensions => {
-            "dimensiones no válidas (ancho y alto deben ser mayores que cero)".to_string()
+            "invalid dimensions (width and height must be greater than zero)".to_string()
         }
-        CombineError::Overflow => "el cálculo de tamaño se desbordó".to_string(),
+        CombineError::Overflow => "size calculation overflowed".to_string(),
         CombineError::AllocationFailed => {
             "no hay memoria suficiente para la imagen combinada".to_string()
         }
-        CombineError::InvalidOperation(message) => format!("operación no válida: {message}"),
+        CombineError::InvalidOperation(message) => format!("invalid operation: {message}"),
     }
 }
 
@@ -1352,7 +1347,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(
-            error.contains("al menos una columna"),
+            error.contains("at least one column"),
             "la cuadrícula se valida antes de leer: {error}"
         );
 
@@ -1412,7 +1407,7 @@ mod tests {
         let error =
             combine_from_paths(&[first, second], CombineLayout::Vertical, &limits).unwrap_err();
         assert!(error.contains("max_pixels"), "{error}");
-        assert!(error.contains("resultado combinado"), "{error}");
+        assert!(error.contains("Combined result"), "{error}");
     }
 
     #[test]
@@ -1494,7 +1489,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(error.contains("max_total_bytes"), "{error}");
-        assert!(error.contains("presupuesto"), "{error}");
+        assert!(error.contains("budget"), "{error}");
         assert!(
             error.contains("48"),
             "el pico real aparece en el error: {error}"

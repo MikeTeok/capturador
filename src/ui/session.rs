@@ -307,6 +307,7 @@ impl State {
             tray.set_status(tray_runtime::TrayStatus {
                 session_active: self.batch.in_session(),
                 captures: self.batch.count(),
+                language: self.preferences.language,
             });
         }
         let Some(hud) = &self.hud else { return };

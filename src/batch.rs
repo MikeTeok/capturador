@@ -209,7 +209,7 @@ fn clipboard_root(dirs: &platform_paths::XdgDirs) -> Result<PathBuf, String> {
 impl Store {
     pub fn new() -> Result<Self, String> {
         let root = clipboard_root(&platform_paths::XdgDirs::from_env())?;
-        Self::under(&root).map_err(|e| format!("No se pudo crear el almacén: {e}"))
+        Self::under(&root).map_err(|e| format!("Could not create the batch store: {e}"))
     }
 
     /// Almacén en una raíz explícita, solo para pruebas de otros módulos.
@@ -233,7 +233,7 @@ impl Store {
                 Err(e) => return Err(e),
             }
         }
-        Err(io::Error::other("no se pudo reservar un directorio único"))
+        Err(io::Error::other("could not reserve a unique directory"))
     }
 
     pub fn record<'a>(
@@ -247,7 +247,7 @@ impl Store {
             .ok()
             .and_then(|n| n.checked_mul(4));
         if width == 0 || height == 0 || length != Some(rgba.len()) {
-            return Err("Dimensiones inválidas".into());
+            return Err("Invalid dimensions".into());
         }
         self.store_png((width, height), |writer| {
             crate::platform::capture::encode_pixels(writer, rgba, width, height)
@@ -274,10 +274,9 @@ impl Store {
     /// en la cabecera. Un PNG con el contenedor íntegro pero el flujo zlib
     /// dañado se acepta aquí y fallará al consumirlo.
     pub fn import_png(&mut self, bytes: &[u8]) -> Result<Capture, String> {
-        let header = crate::png::parse_png_header(bytes)
-            .map_err(|error| format!("PNG inválido: {error}"))?;
-        crate::png::verify_png_container(bytes)
-            .map_err(|error| format!("PNG inválido: {error}"))?;
+        let header =
+            crate::png::parse_png_header(bytes).map_err(|error| format!("Invalid PNG: {error}"))?;
+        crate::png::verify_png_container(bytes).map_err(|error| format!("Invalid PNG: {error}"))?;
         let (width, height) = (header.width, header.height);
         self.store_png((width, height), |writer| {
             writer.write_all(bytes).map_err(|error| error.to_string())
@@ -388,7 +387,7 @@ fn add_png_extension(target: &Path) -> Result<PathBuf, String> {
     }
     let mut name = target
         .file_name()
-        .ok_or("Nombre de archivo inválido")?
+        .ok_or("Invalid file name")?
         .to_os_string();
     name.push(".png");
     Ok(target.with_file_name(name))
@@ -462,7 +461,7 @@ fn copy_hdr_original(source: &Path, target: &Path) -> io::Result<()> {
 /// under the same name.
 pub fn save_one(source: &Path, target: &Path) -> Result<PathBuf, String> {
     let target = add_png_extension(target)?;
-    let name = target.file_name().ok_or("Nombre de archivo inválido")?;
+    let name = target.file_name().ok_or("Invalid file name")?;
     let mut input =
         BufReader::new(fs::File::open(source).map_err(|e| format!("{}: {e}", source.display()))?);
     let hdr = Some(crate::platform::capture::hdr_original_path(source)).filter(|p| p.is_file());
@@ -491,14 +490,14 @@ pub fn save_one(source: &Path, target: &Path) -> Result<PathBuf, String> {
                 "{}: {e}{}",
                 path.display(),
                 cleanup
-                    .map(|e| format!(" (no se pudo borrar el archivo parcial: {e})"))
+                    .map(|e| format!(" (could not remove the partial file: {e})"))
                     .unwrap_or_default()
             ));
         }
         if let Some(hdr) = &hdr {
             copy_hdr_original(hdr, &hdr_path).map_err(|e| {
                 format!(
-                    "{}: {e} (el PNG sí se guardó en {})",
+                    "{}: {e} (the PNG was saved to {})",
                     hdr_path.display(),
                     path.display()
                 )
@@ -506,7 +505,7 @@ pub fn save_one(source: &Path, target: &Path) -> Result<PathBuf, String> {
         }
         return Ok(path);
     }
-    Err(format!("No hay nombre libre para {}", target.display()))
+    Err(format!("No free name available for {}", target.display()))
 }
 
 /// Exact outcome of a multi-file save: which copies exist and how many failed.
@@ -539,9 +538,9 @@ pub fn save_many_report(sources: &[PathBuf], directory: &Path) -> SaveManyReport
     for source in sources {
         let Some(name) = source.file_name() else {
             report.failed += 1;
-            report.error.get_or_insert_with(|| {
-                format!("{}: captura sin nombre de archivo", source.display())
-            });
+            report
+                .error
+                .get_or_insert_with(|| format!("{}: capture has no file name", source.display()));
             continue;
         };
         match save_one(source, &directory.join(name)) {
@@ -570,12 +569,12 @@ pub fn save_many(sources: &[PathBuf], directory: &Path) -> Result<Vec<PathBuf>, 
     let attempted = saved.len() + failed;
     let message = if saved.is_empty() {
         format!(
-            "No se guardó ningún PNG de {attempted} en {}. {error}",
+            "No PNG from {attempted} was saved to {}. {error}",
             directory.display()
         )
     } else {
         format!(
-            "Guardado parcial: {}/{} PNG en {}. {error}",
+            "Partial save: {}/{} PNGs to {}. {error}",
             saved.len(),
             attempted,
             directory.display()
@@ -928,12 +927,12 @@ mod tests {
 
         // Zero copies written: the wrapper must not claim a partial save.
         let error = save_many(std::slice::from_ref(&missing), &destination).unwrap_err();
-        assert!(!error.contains("Guardado parcial"), "{error}");
-        assert!(error.contains("ningún PNG de 1"), "{error}");
+        assert!(!error.contains("Partial save"), "{error}");
+        assert!(error.contains("No PNG from 1"), "{error}");
 
         // Exact counts when something did get written.
         let error = save_many(&[missing, source], &destination).unwrap_err();
-        assert!(error.contains("Guardado parcial: 1/2"), "{error}");
+        assert!(error.contains("Partial save: 1/2"), "{error}");
         fs::remove_dir_all(&root).unwrap();
     }
 

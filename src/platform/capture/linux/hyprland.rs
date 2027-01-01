@@ -7,7 +7,7 @@
 
 use std::io::Cursor;
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use image::{DynamicImage, ImageDecoder, codecs::png::PngDecoder};
 
@@ -54,7 +54,7 @@ fn object_number(object: &JsonObject, key: &str) -> Option<f64> {
 
 fn parse_monitors(value: &Json) -> Result<Vec<Monitor>, String> {
     let Json::Array(items) = value else {
-        return Err("hyprctl no devolvió una lista de monitores.".into());
+        return Err("hyprctl did not return a monitor list.".into());
     };
     let mut monitors = Vec::new();
     for item in items {
@@ -93,20 +93,20 @@ fn run_json(args: &[&str]) -> Result<Json, String> {
         .arg("-j")
         .args(args)
         .output()
-        .map_err(|error| format!("no se pudo ejecutar hyprctl: {error}"))?;
+        .map_err(|error| format!("could not run hyprctl: {error}"))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("hyprctl falló: {}", stderr.trim()));
+        return Err(format!("hyprctl failed: {}", stderr.trim()));
     }
     let text = String::from_utf8_lossy(&output.stdout);
-    Json::parse(&text).map_err(|error| format!("JSON de hyprctl inválido: {error}"))
+    Json::parse(&text).map_err(|error| format!("invalid hyprctl JSON: {error}"))
 }
 
 fn monitors() -> Result<Vec<Monitor>, String> {
     let value = run_json(&["monitors"])?;
     let monitors = parse_monitors(&value)?;
     if monitors.is_empty() {
-        return Err("Hyprland no informó ningún monitor activo.".into());
+        return Err("Hyprland reported no active monitor.".into());
     }
     Ok(monitors)
 }
@@ -147,20 +147,20 @@ fn run_grim(args: &[&str]) -> Result<(u32, u32, Vec<u8>), String> {
     let output = Command::new("grim")
         .args(args)
         .output()
-        .map_err(|error| format!("no se pudo ejecutar grim (instala el paquete grim): {error}"))?;
+        .map_err(|error| format!("could not run grim (install the grim package): {error}"))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("grim falló: {}", stderr.trim()));
+        return Err(format!("grim failed: {}", stderr.trim()));
     }
     decode_png(&output.stdout)
 }
 
 fn decode_png(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
     let decoder = PngDecoder::new(Cursor::new(bytes))
-        .map_err(|error| format!("PNG de grim inválido: {error}"))?;
+        .map_err(|error| format!("invalid grim PNG: {error}"))?;
     let (width, height) = decoder.dimensions();
     let rgba = DynamicImage::from_decoder(decoder)
-        .map_err(|error| format!("no se pudo leer el PNG de grim: {error}"))?
+        .map_err(|error| format!("could not read grim PNG: {error}"))?
         .into_rgba8()
         .into_raw();
     Ok((width, height, rgba))
@@ -181,7 +181,7 @@ fn grab_geometry(x: i32, y: i32, width: i32, height: i32) -> Result<(u32, u32, V
 fn active_window_geometry() -> Result<(i32, i32, i32, i32), String> {
     let value = run_json(&["activewindow"])?;
     let Json::Object(object) = value else {
-        return Err("Hyprland no devolvió la ventana activa.".into());
+        return Err("Hyprland did not return the active window.".into());
     };
     let pair = |key: &str| -> Option<(i32, i32)> {
         let Json::Array(items) = obj_get(&object, key)? else {
@@ -194,10 +194,10 @@ fn active_window_geometry() -> Result<(i32, i32, i32, i32), String> {
         let b = number(&items[1])?;
         Some((a.round() as i32, b.round() as i32))
     };
-    let (x, y) = pair("at").ok_or("La ventana activa no tiene posición.")?;
-    let (width, height) = pair("size").ok_or("La ventana activa no tiene tamaño.")?;
+    let (x, y) = pair("at").ok_or("The active window has no position.")?;
+    let (width, height) = pair("size").ok_or("The active window has no size.")?;
     if width <= 0 || height <= 0 {
-        return Err("La ventana activa no tiene un tamaño válido.".into());
+        return Err("The active window has no valid size.".into());
     }
     Ok((x, y, width, height))
 }
@@ -211,10 +211,41 @@ fn region_from_frame((width, height, rgba): (u32, u32, Vec<u8>)) -> Region {
     }
 }
 
-/// Deja que el bucle de UI de Rune oculte el panel antes de que `grim` lea el
-/// escritorio. `hide_now` en Wayland es una petición asíncrona al compositor.
+fn own_windows_visible() -> Option<bool> {
+    let value = run_json(&["clients"]).ok()?;
+    let Json::Array(items) = value else {
+        return None;
+    };
+    let pid = f64::from(std::process::id());
+    let mut visible = false;
+    for item in &items {
+        let Json::Object(object) = item else {
+            continue;
+        };
+        let ours = object_number(object, "pid").is_some_and(|value| (value - pid).abs() < 0.5);
+        if !ours {
+            continue;
+        }
+        if bool_value(obj_get(object, "mapped")) || bool_value(obj_get(object, "visible")) {
+            visible = true;
+            break;
+        }
+    }
+    Some(visible)
+}
+
+/// Espera a que el compositor deje de mostrar las ventanas propias antes de
+/// que `grim` lea el escritorio. Con la regla `no_anim` de Hyprland es casi
+/// instantáneo; sin ella espera a que termine el fundido de salida.
 fn settle_hidden_windows() {
-    std::thread::sleep(Duration::from_millis(75));
+    let deadline = Instant::now() + Duration::from_millis(1200);
+    loop {
+        if !own_windows_visible().unwrap_or(false) || Instant::now() >= deadline {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    std::thread::sleep(Duration::from_millis(25));
 }
 
 /// Instantánea del monitor bajo el puntero para el overlay de selección.
@@ -222,8 +253,8 @@ pub fn capture_frame_for_region() -> Result<(u32, u32, Vec<u8>), String> {
     settle_hidden_windows();
     let monitors = monitors()?;
     let cursor = cursor_position();
-    let monitor = monitor_under_pointer(&monitors, cursor)
-        .ok_or("No hay un monitor activo para capturar.")?;
+    let monitor =
+        monitor_under_pointer(&monitors, cursor).ok_or("No active monitor to capture.")?;
     grab_output(Some(&monitor.name))
 }
 
@@ -239,14 +270,13 @@ pub fn capture(mode: CaptureMode) -> Result<Option<Region>, String> {
         CaptureMode::Monitor => {
             let monitors = monitors()?;
             let cursor = cursor_position();
-            let monitor = monitor_under_pointer(&monitors, cursor)
-                .ok_or("No hay un monitor activo para capturar.")?;
+            let monitor =
+                monitor_under_pointer(&monitors, cursor).ok_or("No active monitor to capture.")?;
             grab_output(Some(&monitor.name))?
         }
         CaptureMode::Primary => {
             let monitors = monitors()?;
-            let monitor =
-                focused_monitor(&monitors).ok_or("No hay un monitor principal para capturar.")?;
+            let monitor = focused_monitor(&monitors).ok_or("No primary monitor to capture.")?;
             grab_output(Some(&monitor.name))?
         }
         CaptureMode::Desktop => grab_output(None)?,

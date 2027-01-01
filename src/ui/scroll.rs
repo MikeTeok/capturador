@@ -40,7 +40,7 @@ enum Command {
 struct OverlayUnavailable;
 impl std::fmt::Display for OverlayUnavailable {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("El overlay a pantalla completa no está disponible en este compositor")
+        f.write_str("Fullscreen overlay is not available on this compositor")
     }
 }
 impl std::error::Error for OverlayUnavailable {}
@@ -525,10 +525,7 @@ impl ScrollCapture {
 
     fn fold(&mut self, w: i32, h: i32, bytes: &[u8]) -> Result<PushOutcome> {
         let c = self.crop;
-        ensure!(
-            (w, h) == c.frame,
-            "La fuente cambió de tamaño / Source resized"
-        );
+        ensure!((w, h) == c.frame, "Source resized");
         ensure!(
             c.width > 0
                 && c.height > 0
@@ -1034,7 +1031,7 @@ pub(crate) fn hyprland_region(
 ) -> Result<Option<Region>, String> {
     let (width, height, rgba) = crate::platform::capture::hyprland_region_frame()?;
     if width == 0 || height == 0 {
-        return Err("La instantánea de Hyprland está vacía.".into());
+        return Err("The Hyprland snapshot is empty.".into());
     }
     let first = Pixels::from_rgba(width, height, rgba);
     let preview = first.clone();
@@ -1080,7 +1077,7 @@ pub(crate) fn hyprland_region(
             }
         };
         crop_region(&first, crop)
-            .ok_or_else(|| anyhow::anyhow!("No se pudo recortar la selección"))
+            .ok_or_else(|| anyhow::anyhow!("Could not crop the selection"))
             .map(Some)
     };
     let result = run();

@@ -41,7 +41,7 @@ pub enum OpenError {
 impl std::fmt::Display for OpenError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Missing => f.write_str("la captura ya no está en disco"),
+            Self::Missing => f.write_str("the capture is no longer on disk"),
             Self::Failed(detail) => write!(f, "{detail}"),
         }
     }

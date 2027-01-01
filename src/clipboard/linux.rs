@@ -111,12 +111,12 @@ fn path_lines(paths: &[PathBuf]) -> Result<String, String> {
         }
         let text = path
             .to_str()
-            .ok_or_else(|| "La ruta no es UTF-8 válido".to_string())?;
+            .ok_or_else(|| "The path is not valid UTF-8".to_string())?;
         if text
             .chars()
             .any(|character| matches!(character, '\0' | '\n' | '\r'))
         {
-            return Err("Ruta con caracteres no válidos".to_string());
+            return Err("Path contains invalid characters".to_string());
         }
         lines.push(text);
     }

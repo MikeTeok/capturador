@@ -19,7 +19,7 @@ impl ClipboardBlock {
         fill: impl FnOnce(&mut [u8]) -> Result<(), String>,
     ) -> Result<Self, String> {
         if len == 0 {
-            return Err("Bloque de portapapeles vacío".to_string());
+            return Err("Clipboard block is empty".to_string());
         }
         let mut data = vec![0; len];
         fill(&mut data)?;
@@ -51,12 +51,12 @@ fn offer(
             if mime == "image/png" && offer.has_mime("text/uri-list") {
                 continue;
             }
-            return Err(format!("Portapapeles: {mime} supera el límite de Rune"));
+            return Err(format!("Clipboard: {mime} exceeds Rune's limit"));
         }
         offer = offer.mime(mime, std::mem::take(&mut block.0));
     }
     if offer.is_empty() {
-        return Err("Sin formatos compatibles".into());
+        return Err("No compatible formats".into());
     }
     Ok(offer)
 }

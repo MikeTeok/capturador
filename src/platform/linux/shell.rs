@@ -23,7 +23,7 @@ const FILE_MANAGER_INTERFACE: &str = "org.freedesktop.FileManager1";
 /// Cada escritorio la esconde en su propio panel; se devuelve un error
 /// explícito en vez de abrir otra cosa.
 pub fn open_keyboard_settings_without_window() -> Result<(), String> {
-    Err("Los ajustes de teclado no tienen una página única en Linux".to_string())
+    Err("Keyboard settings do not have a single page on Linux".to_string())
 }
 
 /// Abre `path` con la aplicación predeterminada mediante `xdg-open`.
@@ -45,17 +45,17 @@ pub fn show_in_folder(path: &Path) -> Result<(), String> {
     let uri = file_uri(path)?;
     let selected = async_io::block_on(futures_lite::future::or(show_items(&uri), async {
         async_io::Timer::after(Duration::from_secs(2)).await;
-        Err("tiempo de espera agotado".to_string())
+        Err("timed out".to_string())
     }));
     match selected {
         Ok(()) => Ok(()),
         Err(detail) => {
             eprintln!(
-                "capturador: mostrar en carpeta sin FileManager1 ({detail}); se abre la carpeta padre"
+                "capturador: show in folder without FileManager1 ({detail}); opening parent folder"
             );
             let parent = path
                 .parent()
-                .ok_or_else(|| format!("La ruta no tiene carpeta padre: {detail}"))?;
+                .ok_or_else(|| format!("The path has no parent folder: {detail}"))?;
             launch("xdg-open", parent)
         }
     }
@@ -64,7 +64,7 @@ pub fn show_in_folder(path: &Path) -> Result<(), String> {
 async fn show_items(uri: &str) -> Result<(), String> {
     let connection = zbus::Connection::session()
         .await
-        .map_err(|error| format!("sin bus de sesión: {error}"))?;
+        .map_err(|error| format!("no session bus: {error}"))?;
     let proxy = zbus::Proxy::new(
         &connection,
         FILE_MANAGER_SERVICE,
@@ -81,7 +81,7 @@ async fn show_items(uri: &str) -> Result<(), String> {
 /// URI `file://` de una ruta absoluta, con los bytes no reservados escapados.
 fn file_uri(path: &Path) -> Result<String, String> {
     if !path.is_absolute() {
-        return Err("La ruta no es absoluta".to_string());
+        return Err("The path is not absolute".to_string());
     }
     let mut uri = String::from("file://");
     for byte in path.as_os_str().as_bytes() {
@@ -113,9 +113,9 @@ fn launch(program: &str, path: &Path) -> Result<(), String> {
 /// Mensaje de usuario para un fallo de lanzamiento.
 fn launch_error(program: &str, error: &std::io::Error) -> String {
     if error.kind() == std::io::ErrorKind::NotFound {
-        format!("No se encontró {program}: instala xdg-utils.")
+        format!("Could not find {program}: install xdg-utils.")
     } else {
-        format!("No se pudo ejecutar {program}: {error}")
+        format!("Could not run {program}: {error}")
     }
 }
 

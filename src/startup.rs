@@ -161,7 +161,7 @@ fn command_line_with(executable: &std::path::Path, background: bool) -> Result<S
         .to_str()
         .ok_or("La ruta del ejecutable no es UTF-8")?;
     if text.is_empty() {
-        return Err("La ruta del ejecutable está vacía".into());
+        return Err("The executable path is empty".into());
     }
     if text.contains('"') {
         return Err("La ruta del ejecutable contiene comillas".into());
@@ -193,10 +193,10 @@ fn desktop_exec_with(executable: &Path, background: bool) -> Result<String, Stri
         .to_str()
         .ok_or("La ruta del ejecutable no es UTF-8")?;
     if text.is_empty() {
-        return Err("La ruta del ejecutable está vacía".into());
+        return Err("The executable path is empty".into());
     }
     if text.contains('\n') || text.contains('\r') {
-        return Err("La ruta del ejecutable contiene un salto de línea".into());
+        return Err("The executable path contains a newline".into());
     }
     let needs_quotes = text
         .chars()
@@ -379,9 +379,9 @@ fn describe(error: crate::platform::RegistryError) -> String {
         RegistryError::PathNotFound => "código Win32 3".into(),
         RegistryError::AccessDenied => "acceso denegado para el usuario actual".into(),
         RegistryError::WrongType => "el tipo del valor no es el esperado".into(),
-        RegistryError::Changed => "el valor cambió mientras se leía".into(),
+        RegistryError::Changed => "the value changed while being read".into(),
         RegistryError::TooLong => "el valor es demasiado largo".into(),
-        RegistryError::Unsupported => "el registro solo está disponible en Windows".into(),
+        RegistryError::Unsupported => "the registry is only available on Windows".into(),
         RegistryError::Code(code) => format!("código Win32 {code}"),
     }
 }
@@ -417,13 +417,13 @@ fn read_run_value() -> Result<Option<String>, String> {
 fn write_run_value(command: &str) -> Result<(), String> {
     let length = (command.encode_utf16().count() + 1) * 2;
     if u32::try_from(length).is_err() {
-        return Err("El comando para el inicio en sesión es demasiado largo".into());
+        return Err("The launch at login command is too long".into());
     }
     let key = open_run_key()?;
     key.write_string(VALUE_NAME, command)
         .map_err(|error| match error {
             crate::platform::RegistryError::TooLong => {
-                "El comando para el inicio en sesión es demasiado largo".into()
+                "The launch at login command is too long".into()
             }
             other => format!(
                 "No se pudo escribir {VALUE_NAME} en HKCU\\{RUN_KEY}: {}",
@@ -505,7 +505,7 @@ fn delete_autostart(config_dir: &Path) -> Result<(), String> {
 #[cfg(target_os = "linux")]
 fn config_root() -> Result<PathBuf, String> {
     crate::preferences::user_config_dir()
-        .ok_or_else(|| "No se encontró XDG_CONFIG_HOME ni HOME para el inicio en sesión".to_owned())
+        .ok_or_else(|| "Neither XDG_CONFIG_HOME nor HOME was found for launch at login".to_owned())
 }
 
 /// En Linux el inicio de sesión es un `.desktop` XDG.
@@ -527,7 +527,7 @@ fn delete_run_value() -> Result<(), String> {
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
-const NOT_SUPPORTED: &str = "el inicio en sesión no está disponible en esta plataforma";
+const NOT_SUPPORTED: &str = "launch at login is not available on this platform";
 
 /// Sin backend de inicio: se informa sin intentar nada.
 #[cfg(not(any(windows, target_os = "linux")))]

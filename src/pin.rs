@@ -357,13 +357,13 @@ impl PreviewSlot {
                     slot.land(generation, pixels);
                 }
                 Err(error) => {
-                    eprintln!("pin: no se pudo redecodificar la vista previa: {error}");
+                    eprintln!("pin: could not re-decode the preview: {error}");
                     slot.abandon(generation);
                 }
             }
         });
         if let Err(error) = worker {
-            eprintln!("pin: no se pudo iniciar la redecodificación: {error}");
+            eprintln!("pin: could not start re-decoding: {error}");
             self.abandon(generation);
         }
     }

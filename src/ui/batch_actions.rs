@@ -13,7 +13,7 @@ struct CombineReport {
 }
 
 /// Mensaje de fallo cuando el trabajador termina sin entregar su informe.
-const COMBINE_PANIC: &str = "la operación de combinar terminó inesperadamente";
+const COMBINE_PANIC: &str = "the combine operation ended unexpectedly";
 
 /// Guard RAII del trabajador: si el cuerpo termina sin entregar un informe
 /// (error no controlado o pánico), el `Drop` entrega un fallo para que `busy`
@@ -72,7 +72,7 @@ fn combine_into_store(
     )?;
     let mut guard = store
         .lock()
-        .map_err(|_| "El almacén del lote está bloqueado.".to_string())?;
+        .map_err(|_| "The batch store is locked.".to_string())?;
     if guard.is_none() {
         *guard = Some(Store::new()?);
     }
@@ -549,7 +549,7 @@ mod tests {
             "el guard RAII debe liberar busy tras el pánico"
         );
         assert!(
-            state.message.contains("inesperadamente"),
+            state.message.to_lowercase().contains("unexpectedly"),
             "{}",
             state.message
         );

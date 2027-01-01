@@ -20,7 +20,7 @@ pub fn publish(
     _last: &Path,
     _expected_sequence: u32,
 ) -> Result<(), String> {
-    Err("el portapapeles de este sistema aún no está implementado".to_string())
+    Err("the clipboard is not implemented on this system yet".to_string())
 }
 
 /// Sin backend de portapapeles no hay nada que serializar.
@@ -29,7 +29,7 @@ pub fn publish_paths(
     _paths: &[PathBuf],
     _expected_sequence: u32,
 ) -> Result<(), String> {
-    Err("el portapapeles de este sistema aún no está implementado".to_string())
+    Err("the clipboard is not implemented on this system yet".to_string())
 }
 
 /// Mantiene el nombre del contrato aunque este host no prepare formatos.

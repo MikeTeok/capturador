@@ -279,7 +279,7 @@ impl ToastStack {
                 true
             }
             Err(error) => {
-                eprintln!("aviso: no se pudo ajustar el tamaño: {error}");
+                eprintln!("toast: could not adjust the size: {error}");
                 false
             }
         }

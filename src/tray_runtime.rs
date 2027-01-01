@@ -80,6 +80,7 @@
         reason = "API de bandeja ejercitada por las pruebas; la app usa start_full"
     )
 )]
+use crate::preferences::Language;
 use rune::{Tray, TrayEvent, TrayIcon, TrayItem, TraySpec};
 use std::sync::{
     Arc, Mutex,
@@ -112,6 +113,22 @@ pub const LABEL_OPEN_HISTORY: &str = "Abrir historial";
 
 /// Etiqueta del elemento de menú que sale de la aplicación de verdad.
 pub const LABEL_QUIT: &str = "Salir";
+
+const LABEL_OPEN_PANEL_EN: &str = "Open panel";
+const LABEL_SESSION_START_EN: &str = "Start session";
+const LABEL_SESSION_STOP_EN: &str = "End session";
+const LABEL_CAPTURE_REGION_EN: &str = "Capture region";
+const LABEL_OPEN_SETTINGS_EN: &str = "Open settings";
+const LABEL_OPEN_HISTORY_EN: &str = "Open history";
+const LABEL_QUIT_EN: &str = "Quit";
+const TOOLTIP_EN: &str = "Capturador — screenshot tool";
+
+fn label(language: Language, es: &'static str, en: &'static str) -> &'static str {
+    match language {
+        Language::Es => es,
+        Language::En => en,
+    }
+}
 
 /// Id interno del menú para «Abrir panel» (vuelve en [`rune::TrayEvent::Menu`]).
 pub const ID_OPEN_PANEL: &str = "abrir-panel";
@@ -188,6 +205,8 @@ pub struct TrayStatus {
     pub session_active: bool,
     /// Capturas en el lote actual (0 si no hay lote).
     pub captures: usize,
+    /// Idioma de las etiquetas y del tooltip.
+    pub language: Language,
 }
 
 impl TrayStatus {
@@ -207,14 +226,25 @@ impl TrayStatus {
         self.captures = captures;
         self
     }
+
+    /// Copia con el idioma de la interfaz.
+    #[allow(dead_code)]
+    pub fn with_language(mut self, language: Language) -> Self {
+        self.language = language;
+        self
+    }
 }
 
 /// Etiqueta del elemento de sesión según el estado.
 pub fn session_label(session_active: bool) -> &'static str {
+    session_label_for(session_active, Language::Es)
+}
+
+fn session_label_for(session_active: bool, language: Language) -> &'static str {
     if session_active {
-        LABEL_SESSION_STOP
+        label(language, LABEL_SESSION_STOP, LABEL_SESSION_STOP_EN)
     } else {
-        LABEL_SESSION_START
+        label(language, LABEL_SESSION_START, LABEL_SESSION_START_EN)
     }
 }
 
@@ -225,18 +255,35 @@ pub fn session_label(session_active: bool) -> &'static str {
 ///   «capturando» cuando no lo está. Windows trunca el tooltip a 128 unidades UTF-16; este
 ///   formato se mantiene corto incluso con lotes grandes.
 pub fn tooltip_for(status: &TrayStatus) -> String {
+    let english = matches!(status.language, Language::En);
     match (status.session_active, status.captures) {
-        (false, 0) => TOOLTIP.to_owned(),
-        (true, captures) => format!("Capturador — sesión activa · {}", captures_label(captures)),
-        (false, captures) => format!("Capturador — {}", captures_label(captures)),
+        (false, 0) => label(status.language, TOOLTIP, TOOLTIP_EN).to_owned(),
+        (true, captures) => {
+            if english {
+                format!(
+                    "Capturador — active session · {}",
+                    captures_label(captures, status.language)
+                )
+            } else {
+                format!(
+                    "Capturador — sesión activa · {}",
+                    captures_label(captures, status.language)
+                )
+            }
+        }
+        (false, captures) => format!("Capturador — {}", captures_label(captures, status.language)),
     }
 }
 
 /// «sin capturas» / «1 captura» / «N capturas».
-fn captures_label(captures: usize) -> String {
+fn captures_label(captures: usize, language: Language) -> String {
+    let english = matches!(language, Language::En);
     match captures {
+        0 if english => "no captures".to_owned(),
         0 => "sin capturas".to_owned(),
+        1 if english => "1 capture".to_owned(),
         1 => "1 captura".to_owned(),
+        other if english => format!("{other} captures"),
         other => format!("{other} capturas"),
     }
 }
@@ -255,15 +302,31 @@ pub fn menu() -> Vec<TrayItem> {
 /// Orden: Abrir panel · sesión (etiqueta dinámica) · Capturar región · Ajustes · Historial ·
 /// Salir, con separadores que agrupan «trabajo» y «salir».
 pub fn menu_for(status: &TrayStatus) -> Vec<TrayItem> {
+    let language = status.language;
     vec![
-        TrayItem::action(ID_OPEN_PANEL, LABEL_OPEN_PANEL),
-        TrayItem::action(ID_SESSION_TOGGLE, session_label(status.session_active)),
-        TrayItem::action(ID_CAPTURE_REGION, LABEL_CAPTURE_REGION),
+        TrayItem::action(
+            ID_OPEN_PANEL,
+            label(language, LABEL_OPEN_PANEL, LABEL_OPEN_PANEL_EN),
+        ),
+        TrayItem::action(
+            ID_SESSION_TOGGLE,
+            session_label_for(status.session_active, language),
+        ),
+        TrayItem::action(
+            ID_CAPTURE_REGION,
+            label(language, LABEL_CAPTURE_REGION, LABEL_CAPTURE_REGION_EN),
+        ),
         TrayItem::Separator,
-        TrayItem::action(ID_OPEN_SETTINGS, LABEL_OPEN_SETTINGS),
-        TrayItem::action(ID_OPEN_HISTORY, LABEL_OPEN_HISTORY),
+        TrayItem::action(
+            ID_OPEN_SETTINGS,
+            label(language, LABEL_OPEN_SETTINGS, LABEL_OPEN_SETTINGS_EN),
+        ),
+        TrayItem::action(
+            ID_OPEN_HISTORY,
+            label(language, LABEL_OPEN_HISTORY, LABEL_OPEN_HISTORY_EN),
+        ),
         TrayItem::Separator,
-        TrayItem::action(ID_QUIT, LABEL_QUIT),
+        TrayItem::action(ID_QUIT, label(language, LABEL_QUIT, LABEL_QUIT_EN)),
     ]
 }
 
@@ -498,7 +561,7 @@ impl TrayHost {
             .menu(items)
             .menu_on_primary_click(false);
         let tray = Tray::new(spec, dispatch)
-            .map_err(|error| format!("bandeja del sistema no disponible: {error}"))?;
+            .map_err(|error| format!("system tray unavailable: {error}"))?;
         tray.set_accessibility_label(TOOLTIP);
         Ok(Self {
             tray,

@@ -74,7 +74,7 @@ impl State {
     }
     pub(super) fn save_preferences(&mut self) -> Result<(), String> {
         let Some(path) = self.prefs_path.clone() else {
-            return Err("No se pudo determinar la ruta de preferencias.".into());
+            return Err("Could not determine the preferences path.".into());
         };
         let Some(handle) = self.handle.clone() else {
             // Sin bucle de eventos (pruebas/headless) no hay a quién avisar
@@ -271,9 +271,7 @@ fn preferences_worker(shared: Arc<(Mutex<SaveQueue>, Condvar)>, io: SaveIo) {
         // dejar sin aviso a quien esperaba la escritura.
         let outcome =
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| io(&path, &job.preferences)))
-                .unwrap_or_else(|_| {
-                    Err("El guardado de preferencias falló inesperadamente.".into())
-                });
+                .unwrap_or_else(|_| Err("Saving preferences failed unexpectedly.".into()));
         {
             // La escritura ya terminó: quien espere el drenaje (salida o
             // `flush`) puede despertar, aunque las finalizaciones de UI sigan.
@@ -375,7 +373,7 @@ fn flush_preferences_at_exit() {
         return;
     };
     if !writer.flush(EXIT_FLUSH_TIMEOUT) {
-        eprintln!("capturador: quedaron preferencias sin escribir al salir");
+        eprintln!("capturador: preferences were left unwritten on exit");
     }
 }
 
@@ -390,7 +388,7 @@ fn preferences_writer() -> Option<&'static PreferencesWriter> {
                 Some(writer)
             }
             Err(error) => {
-                eprintln!("capturador: no se pudo iniciar el guardado de preferencias: {error}");
+                eprintln!("capturador: could not start preference saving: {error}");
                 None
             }
         })
@@ -724,7 +722,7 @@ pub(super) fn settings_callback(
                     });
                 });
             if let Err(error) = worker {
-                eprintln!("No se pudo actualizar el panel de ajustes: {error}");
+                eprintln!("Could not update the settings panel: {error}");
             }
             return;
         }
@@ -745,11 +743,9 @@ pub(super) fn settings_callback(
             // Mismo desenlace visible que un fallo de guardado.
             let worker = thread::Builder::new()
                 .name("capturador-preferences".into())
-                .spawn(move || {
-                    completion(Err("No se pudo determinar la ruta de preferencias.".into()))
-                });
+                .spawn(move || completion(Err("Could not determine the preferences path.".into())));
             if let Err(error) = worker {
-                eprintln!("No se pudo actualizar el panel de ajustes: {error}");
+                eprintln!("Could not update the settings panel: {error}");
             }
             return;
         };
@@ -760,11 +756,11 @@ pub(super) fn settings_callback(
                     .name("capturador-preferences".into())
                     .spawn(move || {
                         let outcome = preferences::save(&save_path, &updated)
-                            .map_err(|error| format!("No se pudo guardar: {error}"));
+                            .map_err(|error| format!("Could not save: {error}"));
                         completion(outcome);
                     });
                 if let Err(error) = worker {
-                    eprintln!("No se pudo actualizar el panel de ajustes: {error}");
+                    eprintln!("Could not update the settings panel: {error}");
                 }
             }
         }
